@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#3D6EF5">
+    <title>Lecturer Workspace — Somalink</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <script src="campus-data.js" defer></script>
+    <script src="lecturer.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell lecturer-shell">
+      <aside class="sidebar">
+        <a class="brand" href="index.html" aria-label="Somalink student portal">
+          <span class="brand-mark">S</span>
+          <span><strong>somalink</strong><small>LECTURER WORKSPACE</small></span>
+        </a>
+        <nav class="tab-nav" aria-label="Portal navigation">
+          <a class="tab-button" href="index.html"><span class="tab-icon" aria-hidden="true">⌂</span><span>Student portal</span></a>
+          <a class="tab-button is-active" href="lecturer.html" aria-current="page"><span class="tab-icon" aria-hidden="true">▤</span><span>Lecturer workspace</span></a>
+        </nav>
+        <div class="sidebar-card">
+          <span class="sidebar-card-icon">!</span>
+          <strong>Prototype workspace</strong>
+          <p>Lesson plans and cohort alerts are stored in this browser only.</p>
+        </div>
+        <div class="student-profile">
+          <div class="avatar avatar-purple">LW</div>
+          <div><strong>Lecturer workspace</strong><small>Demo access · Not authenticated</small></div>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <a class="mobile-brand" href="index.html"><span class="brand-mark">S</span><strong>somalink</strong></a>
+          <div class="breadcrumb"><span>University of Eldoret</span><span>/</span><strong>Lecturer workspace</strong></div>
+          <div class="topbar-actions"><span class="semester-chip">LECTURER TOOLS</span><a class="student-portal-link" href="index.html">Student view ↗</a></div>
+        </header>
+
+        <section class="view is-active lecturer-page">
+          <div class="page-heading heading-with-action">
+            <div><p class="eyebrow">ROOMS &amp; CLASS SCHEDULE</p><h1>Plan ahead for class.</h1><p class="page-description">Check venue availability, reserve a room, and alert the affected course and year.</p></div>
+            <button class="button button-primary" id="plan-lesson" type="button">＋ Plan a lesson</button>
+          </div>
+
+          <div class="lecturer-notice"><strong>Lecturer workspace preview.</strong> In this prototype, bookings and student alerts sync only between Somalink pages in this browser. Real lecturer access and campus-wide notifications require university authentication and a shared service.</div>
+
+          <div class="lecturer-stats">
+            <article><span>VENUES</span><strong id="lecturer-venue-count">76</strong><small>in the campus directory</small></article>
+            <article><span>AVAILABLE</span><strong id="lecturer-available-count">76</strong><small>on the selected date</small></article>
+            <article><span>BOOKED</span><strong id="lecturer-booked-count">0</strong><small>on the selected date</small></article>
+          </div>
+
+          <section class="lecturer-bookings" aria-labelledby="bookings-heading">
+            <div class="section-heading">
+              <div><span class="section-kicker">SCHEDULED LESSONS</span><h2 id="bookings-heading">Bookings for this date</h2></div>
+              <label class="venue-date-filter"><span>Schedule date</span><input id="venue-date" type="date"></label>
+            </div>
+            <div class="lecturer-booking-list" id="lesson-list"></div>
+          </section>
+
+          <section class="lecturer-bookings student-followup-panel" aria-labelledby="student-followup-heading">
+            <div class="section-heading">
+              <div><span class="section-kicker">STUDENT SUPPORT</span><h2 id="student-followup-heading">Send a student follow-up</h2><p>Flag a specific student so the notice appears under Notifications in their profile.</p></div>
+            </div>
+            <p class="lecturer-notice"><strong>Prototype privacy note.</strong> Use only demo data here. Student profiles and follow-ups are saved in this browser and are not access-controlled or delivered to another device. Do not enter sensitive personal or medical details.</p>
+            <p id="student-flag-error" class="form-error" role="alert" hidden>Saved student follow-ups could not be loaded. Sending new follow-ups is disabled to avoid overwriting them.</p>
+            <form id="student-flag-form" class="flag-form">
+              <div class="form-grid">
+                <div><label for="flag-student-id">Student number</label><input id="flag-student-id" type="text" maxlength="40" autocomplete="off" placeholder="Must match their profile" required></div>
+                <div><label for="flag-lecturer">Lecturer name</label><input id="flag-lecturer" type="text" maxlength="80" placeholder="Your name" required></div>
+              </div>
+              <div class="student-profile-lookup" id="student-profile-lookup" role="status" aria-live="polite" hidden>
+                <div class="avatar student-lookup-avatar" id="student-lookup-avatar">S</div>
+                <div class="student-profile-lookup-copy">
+                  <strong id="student-lookup-name"></strong>
+                  <span id="student-lookup-meta"></span>
+                  <span id="student-lookup-email"></span>
+                  <span id="student-lookup-alternate-email" hidden></span>
+                </div>
+              </div>
+              <p class="student-profile-lookup-message" id="student-profile-lookup-message">Enter a student number to look up a saved profile in this browser.</p>
+              <div class="form-grid">
+                <div><label for="flag-course">Course</label><select id="flag-course" required><option>BSc Computer Science</option><option>BSc Mathematics</option><option>BSc Education</option></select></div>
+                <div><label for="flag-year">Year</label><select id="flag-year" required><option value="1">Year 1</option><option value="2">Year 2</option><option value="3">Year 3</option><option value="4">Year 4</option></select></div>
+              </div>
+              <div class="form-grid">
+                <div><label for="flag-unit">Unit (optional)</label><input id="flag-unit" type="text" maxlength="80" placeholder="e.g. COMP 112"></div>
+                <div><label for="flag-reason">Reason</label><select id="flag-reason" required><option>Low marks</option><option>Class absenteeism</option><option>Missing mark</option><option>Missed CAT or exam</option><option>Outstanding coursework</option><option>Academic support needed</option><option>Other</option></select></div>
+              </div>
+              <label for="flag-details">Message for the student</label>
+              <textarea id="flag-details" maxlength="240" placeholder="Explain what they should check or do next." required></textarea>
+              <button class="button button-primary" type="submit">Send follow-up</button>
+            </form>
+            <div class="assessment-list-heading"><h3>Recent follow-ups</h3><span id="lecturer-flag-count">0 alerts</span></div>
+            <div id="lecturer-flag-list" class="assessment-list"></div>
+          </section>
+
+          <section class="venue-directory lecturer-venue-directory" aria-labelledby="venue-heading">
+            <div class="section-heading venue-heading">
+              <div><span class="section-kicker">ROOM FINDER</span><h2 id="venue-heading">Campus venue availability</h2><p>Choose a date to see booked time slots and free venues.</p></div>
+            </div>
+            <div class="venue-tools">
+              <label class="venue-search"><span aria-hidden="true">⌕</span><span class="sr-only">Search venues</span><input id="venue-search" type="search" placeholder="Search by venue code or type"></label>
+              <label class="filter-select"><span class="sr-only">Filter venue type</span><select id="venue-filter"><option value="all">All venue types</option><option value="blocks">Lecture blocks</option><option value="halls">Lecture halls</option><option value="theatres">Lecture theatres</option><option value="rooms">Other rooms</option><option value="laboratories">Laboratories</option><option value="workshops">Forestry workshops</option><option value="postgrad">Postgraduate rooms</option></select></label>
+            </div>
+            <p class="venue-availability-hint">Available means no lesson is scheduled for the selected date. Booked venues show the lesson and its exact time.</p>
+            <div class="venue-groups" id="venue-groups"></div>
+            <p class="venue-empty" id="venue-empty" hidden>No venues match your search.</p>
+          </section>
+        </section>
+
+        <footer class="app-footer"><span>Somalink · Lecturer workspace</span><a href="index.html">Return to student portal</a></footer>
+      </main>
+    </div>
+
+    <dialog class="modal" id="lesson-dialog" aria-labelledby="lesson-title">
+      <form method="dialog" class="modal-close-form"><button class="modal-close" aria-label="Close dialog">×</button></form>
+      <span class="modal-kicker">ROOM SCHEDULING</span><h2 id="lesson-title">Plan a lesson</h2>
+      <p class="modal-intro">Reserve a venue ahead of class and alert the affected student cohort.</p>
+      <form id="lesson-form" class="modal-form">
+        <label for="lesson-unit">Unit code and name</label><input id="lesson-unit" type="text" placeholder="e.g. COMP 112 · Computer Applications" required>
+        <label for="lesson-topic">Lesson topic</label><textarea id="lesson-topic" maxlength="160" placeholder="What will be taught?" required></textarea>
+        <label for="lesson-room">Venue</label><select id="lesson-room" required><option value="" selected disabled>Choose a venue</option></select>
+        <div class="form-row"><div><label for="lesson-course">Notify course</label><select id="lesson-course"><option value="BSc Computer Science">BSc Computer Science</option><option value="BSc Mathematics">BSc Mathematics</option><option value="BSc Education">BSc Education</option><option value="all">All courses</option></select></div><div><label for="lesson-year">Year</label><select id="lesson-year"><option value="1">Year 1</option><option value="2">Year 2</option><option value="3">Year 3</option><option value="4">Year 4</option><option value="all">All years</option></select></div></div>
+        <label for="lesson-lecturer">Lecturer</label><input id="lesson-lecturer" type="text" placeholder="Lecturer name" required>
+        <label for="lesson-date">Lesson date</label><input id="lesson-date" type="date" required>
+        <div class="form-row"><div><label for="lesson-start">Start time</label><input id="lesson-start" type="time" value="10:00" required></div><div><label for="lesson-end">End time</label><input id="lesson-end" type="time" value="11:00" required></div></div>
+        <p class="modal-hint">Overlapping bookings for the same room are blocked. Notices are demo-only and stored in this browser.</p>
+        <button class="button button-primary button-full" type="submit">Schedule and notify students <span>→</span></button>
+      </form>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>

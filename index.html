@@ -3,315 +3,354 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f6f7f3">
-    <meta
-      name="description"
-      content="A University of Eldoret learning coordination portal for rooms, unit progress, assessments and campus feedback."
-    >
+    <meta name="theme-color" content="#3D6EF5">
     <title>Somalink — University of Eldoret</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
+    <script src="campus-data.js" defer></script>
     <script src="app.js" defer></script>
   </head>
   <body>
     <div class="app-shell">
-      <aside class="sidebar" aria-label="Main navigation">
+      <aside class="sidebar">
         <a class="brand" href="#" aria-label="Somalink home">
-          <span class="brand-mark" aria-hidden="true">S</span>
-          <span class="brand-copy">
-            <strong>somalink</strong>
-            <small>UNIVERSITY OF ELDORET</small>
-          </span>
+          <span class="brand-mark">S</span>
+          <span><strong>somalink</strong><small>UNIVERSITY OF ELDORET</small></span>
         </a>
 
-        <div class="nav-label">CAMPUS TOOLS</div>
-        <nav class="nav-list">
-          <button class="nav-link is-active" type="button" data-view="rooms" aria-current="page">
-            <span class="nav-icon" aria-hidden="true">⌂</span>
-            <span>Room finder</span>
-            <span class="nav-count">4</span>
+        <nav class="tab-nav" aria-label="Main navigation">
+          <button class="tab-button is-active" type="button" data-view="home" aria-current="page">
+            <span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7"/><path d="M5 9v12h14V9M9 21v-7h6v7"/></svg></span><span>Home</span><span class="nav-indicator"></span>
           </button>
-          <button class="nav-link" type="button" data-view="progress">
-            <span class="nav-icon" aria-hidden="true">↗</span>
-            <span>Unit progress</span>
+          <button class="tab-button" type="button" data-view="journey">
+            <span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 20h18"/><path d="m5 16 5-5 4 3 6-8"/><path d="M15 6h5v5"/></svg></span><span>Journey</span>
           </button>
-          <button class="nav-link" type="button" data-view="assessments">
-            <span class="nav-icon" aria-hidden="true">▤</span>
-            <span>Assessments</span>
-            <span class="nav-dot" aria-label="New assessment"></span>
+          <button class="tab-button" type="button" data-view="lecturers">
+            <span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="9.5" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span>Lecturers</span><span class="nav-count">3</span>
           </button>
-          <button class="nav-link" type="button" data-view="community">
-            <span class="nav-icon" aria-hidden="true">♡</span>
-            <span>Announcements &amp; ideas</span>
+          <button class="tab-button" type="button" data-view="profile">
+            <span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><span>Profile &amp; Settings</span>
           </button>
         </nav>
 
-        <div class="sidebar-bottom">
-          <div class="help-card">
-            <span class="help-icon" aria-hidden="true">?</span>
-            <strong>Made for campus</strong>
-            <p>One place to keep learning on track at UoE.</p>
-            <button type="button" class="text-button" data-view-link="community">Share an idea <span aria-hidden="true">→</span></button>
-          </div>
-          <div class="profile">
-            <div class="avatar avatar-green" aria-hidden="true">JM</div>
-            <span class="profile-copy"><strong>James Mwangi</strong><small>Student · Demo profile</small></span>
-            <span class="profile-menu" aria-hidden="true">···</span>
-          </div>
+        <div class="sidebar-card">
+          <span class="sidebar-card-icon">✦</span>
+          <strong>Stay in the loop</strong>
+          <p>Important updates appear here first.</p>
+        </div>
+
+        <div class="student-profile">
+          <div class="avatar" id="sidebar-student-avatar">S</div>
+          <div><strong id="sidebar-student-name">Complete profile</strong><small id="sidebar-student-course">BSc Computer Science</small></div>
+          <button type="button" aria-label="Open profile" data-view-link="profile">···</button>
         </div>
       </aside>
 
       <main class="main-content">
         <header class="topbar">
-          <div class="breadcrumb"><span>University of Eldoret</span><span class="crumb-separator">/</span><strong id="breadcrumb-current">Room finder</strong></div>
+          <button class="mobile-brand" type="button" data-view-link="home"><span class="brand-mark">S</span><strong>somalink</strong></button>
+          <div class="breadcrumb"><span>University of Eldoret</span><span>/</span><strong id="breadcrumb-current">Home</strong></div>
           <div class="topbar-actions">
-            <span class="today-label"><span class="status-pulse" aria-hidden="true"></span> Campus day</span>
-            <button class="icon-button notification-button" type="button" aria-label="Notifications">
-              <span aria-hidden="true">♧</span><i></i>
-            </button>
-            <div class="avatar avatar-orange" aria-hidden="true">JM</div>
+            <span class="semester-chip">SEMESTER 2</span>
+            <button class="notification-button" id="notification-button" type="button" aria-label="Notifications" aria-expanded="false">♢<span id="notification-indicator" hidden></span></button>
+            <div class="avatar avatar-small" id="topbar-student-avatar">S</div>
           </div>
+          <section class="notification-popover" id="notification-popover" aria-label="Student notifications" hidden>
+            <div class="notification-popover-heading"><strong>Student notifications</strong><span id="notification-count"></span></div>
+            <div class="notification-list" id="notification-list"></div>
+            <p class="notification-note">Prototype alerts are stored on this device. Campus-wide notifications need a university service.</p>
+          </section>
         </header>
 
-        <section class="view is-visible" id="view-rooms" data-view-panel="rooms">
-          <div class="page-heading heading-with-action">
-            <div>
-              <p class="eyebrow"><span id="today-date"></span> <span class="eyebrow-divider">·</span> ELDORET, KENYA</p>
-              <h1>Make room for <span class="heading-accent">learning.</span></h1>
-              <p class="page-description">Find a space, share your schedule, and keep tomorrow’s classes moving.</p>
-            </div>
-            <button class="button button-primary" type="button" data-open-booking><span aria-hidden="true">＋</span> Book a room</button>
-          </div>
-
-          <div class="welcome-banner">
-            <div class="welcome-copy">
-              <span class="banner-kicker"><span class="banner-sparkle" aria-hidden="true">✦</span> TOMORROW, TOGETHER</span>
-              <h2>Better coordination.<br>More time in class.</h2>
-              <p>See when a room is free before you head across campus.</p>
-              <button type="button" class="banner-link" data-scroll-rooms>Explore available rooms <span aria-hidden="true">→</span></button>
-            </div>
-            <div class="banner-art" aria-hidden="true">
-              <div class="sun-disc"></div>
-              <div class="campus-building building-back"><span></span><span></span><span></span></div>
-              <div class="campus-building building-front"><span></span><span></span><span></span><span></span></div>
-              <div class="art-ground"></div>
-              <div class="art-leaf leaf-one"></div>
-              <div class="art-leaf leaf-two"></div>
-            </div>
-            <div class="banner-index" aria-hidden="true">01 / 04</div>
-          </div>
-
-          <div class="section-heading room-section-heading" id="room-list">
-            <div>
-              <h2>Spaces for tomorrow</h2>
-              <p><span id="tomorrow-date"></span> <span class="muted-dot">·</span> Room availability shared by your campus</p>
-            </div>
-            <label class="select-wrap">
-              <span class="sr-only">Filter rooms by building</span>
-              <select id="building-filter">
-                <option value="all">All buildings</option>
-                <option value="Science">Science block</option>
-                <option value="Library">Library</option>
-                <option value="Lecture">Lecture halls</option>
-              </select>
-              <span class="select-chevron" aria-hidden="true">⌄</span>
-            </label>
-          </div>
-
-          <div class="room-grid" id="room-grid">
-            <article class="room-card" data-building="Science" data-room="Science Block · Room 204" data-availability="free">
-              <div class="room-card-top">
-                <span class="room-tag tag-open"><span></span> AVAILABLE</span>
-                <button class="more-button" type="button" aria-label="More options for Science Block Room 204">···</button>
-              </div>
-              <div class="room-illustration illustration-science" aria-hidden="true"><div class="mini-window"></div><div class="mini-desk"></div><div class="mini-plant"></div></div>
-              <div class="room-info">
-                <div><h3>Science Block</h3><p>Room 204 <span>·</span> 42 seats</p></div>
-                <span class="room-arrow" aria-hidden="true">↗</span>
-              </div>
-              <div class="room-meta"><span><span class="meta-icon" aria-hidden="true">◷</span> Free until 11:00 AM</span><span>Level 2</span></div>
-              <button class="room-book-link" type="button" data-book-room="Science Block · Room 204">Reserve this room <span aria-hidden="true">→</span></button>
-            </article>
-
-            <article class="room-card" data-building="Library" data-room="Main Library · Seminar Room" data-availability="free">
-              <div class="room-card-top">
-                <span class="room-tag tag-open"><span></span> AVAILABLE</span>
-                <button class="more-button" type="button" aria-label="More options for Main Library Seminar Room">···</button>
-              </div>
-              <div class="room-illustration illustration-library" aria-hidden="true"><div class="book book-one"></div><div class="book book-two"></div><div class="book book-three"></div><div class="reading-table"></div></div>
-              <div class="room-info">
-                <div><h3>Main Library</h3><p>Seminar Room <span>·</span> 28 seats</p></div>
-                <span class="room-arrow" aria-hidden="true">↗</span>
-              </div>
-              <div class="room-meta"><span><span class="meta-icon" aria-hidden="true">◷</span> Free until 1:00 PM</span><span>Ground floor</span></div>
-              <button class="room-book-link" type="button" data-book-room="Main Library · Seminar Room">Reserve this room <span aria-hidden="true">→</span></button>
-            </article>
-
-            <article class="room-card" data-building="Lecture" data-room="Lecture Hall B · Room 12" data-availability="busy">
-              <div class="room-card-top">
-                <span class="room-tag tag-busy"><span></span> IN USE</span>
-                <button class="more-button" type="button" aria-label="More options for Lecture Hall B Room 12">···</button>
-              </div>
-              <div class="room-illustration illustration-lecture" aria-hidden="true"><div class="board"></div><div class="seat-row row-one"></div><div class="seat-row row-two"></div><div class="seat-row row-three"></div></div>
-              <div class="room-info">
-                <div><h3>Lecture Hall B</h3><p>Room 12 <span>·</span> 96 seats</p></div>
-                <span class="room-arrow" aria-hidden="true">↗</span>
-              </div>
-              <div class="room-meta"><span><span class="meta-icon" aria-hidden="true">◷</span> Free from 2:00 PM</span><span>Level 1</span></div>
-              <button class="room-book-link" type="button" data-book-room="Lecture Hall B · Room 12">View schedule <span aria-hidden="true">→</span></button>
-            </article>
-          </div>
-
-          <div class="room-footnote"><span class="info-icon" aria-hidden="true">i</span> Room schedules are shared by lecturers and students. Confirm with your department before a booking.</div>
-        </section>
-
-        <section class="view" id="view-progress" data-view-panel="progress" hidden>
+        <section class="view is-active" data-view-panel="home">
           <div class="page-heading">
-            <p class="eyebrow">LEARNING, IN THE OPEN <span class="eyebrow-divider">·</span> 02</p>
-            <h1>Keep every unit <span class="heading-accent">in sync.</span></h1>
-            <p class="page-description">Compare syllabus progress, share common notes, and check in on how learning is going.</p>
+            <p class="eyebrow" id="today-date"></p>
+            <h1 id="greeting-title">Good morning, student.</h1>
+            <p class="page-description">Here’s what needs your attention today.</p>
           </div>
 
-          <div class="progress-summary">
-            <div class="summary-copy"><span class="summary-icon" aria-hidden="true">↗</span><div><strong>Shared progress, stronger learning.</strong><p>Progress updates help students and teaching teams spot gaps early.</p></div></div>
-            <div class="summary-stat"><strong>68%</strong><span>average coverage</span></div>
-            <div class="summary-stat"><strong>12</strong><span>units updated</span></div>
-          </div>
+          <article class="next-class-card">
+            <div class="countdown-art" aria-hidden="true">
+              <span class="orbit orbit-one"></span><span class="orbit orbit-two"></span>
+              <div class="countdown-ring"><strong id="countdown">35</strong><small>MIN</small></div>
+            </div>
+            <div class="next-class-copy">
+              <span class="section-kicker"><i></i> UP NEXT</span>
+              <h2 id="next-class-title">COMP 112 · Computer Applications</h2>
+              <p><span>LH 4</span><span class="dot">·</span><span>Dr. David Mutai</span></p>
+            </div>
+            <button class="map-button" type="button" id="view-room"><span aria-hidden="true">⌖</span> View room</button>
+          </article>
 
           <div class="section-heading">
-            <div><h2>Common units</h2><p>Updates shared by lecturers across programmes</p></div>
-            <label class="select-wrap">
-              <span class="sr-only">Filter units by year</span>
-              <select id="year-filter"><option value="all">All years</option><option value="Year 1">Year 1</option><option value="Year 2">Year 2</option><option value="Year 3">Year 3</option></select>
-              <span class="select-chevron" aria-hidden="true">⌄</span>
-            </label>
+            <div><span class="section-kicker">IMPORTANT</span><h2>Pinned lecturer notices</h2></div>
+            <button class="text-button" type="button" data-view-link="lecturers">View all <span>→</span></button>
           </div>
 
-          <div class="unit-list" id="unit-list">
-            <article class="unit-card" data-year="Year 1">
-              <div class="unit-code">MAT 110</div><div class="unit-main"><div class="unit-title-row"><h3>Foundations of Mathematics</h3><span class="unit-year">YEAR 1</span></div><p>Dr. Irene Kiptoo <span>·</span> School of Science</p><div class="progress-track"><span style="width: 72%"></span></div><div class="progress-label"><span>Coverage</span><strong>72%</strong></div></div><button class="poll-button" type="button" data-poll="MAT 110"><span aria-hidden="true">◉</span> Check in</button>
+          <div class="notice-grid">
+            <article class="notice-card notice-red">
+              <div class="notice-icon">!</div>
+              <div><span class="notice-type">VENUE CHANGE</span><h3>MAT 111 moves to LT 2</h3><p>Tomorrow’s 8:00 AM lecture has moved from LH 4.</p><time>Updated 12 min ago</time></div>
             </article>
-            <article class="unit-card" data-year="Year 2">
-              <div class="unit-code unit-code-lilac">BIO 204</div><div class="unit-main"><div class="unit-title-row"><h3>Ecology &amp; Conservation</h3><span class="unit-year">YEAR 2</span></div><p>Prof. Daniel Kiprop <span>·</span> School of Agriculture</p><div class="progress-track progress-lilac"><span style="width: 54%"></span></div><div class="progress-label"><span>Coverage</span><strong>54%</strong></div></div><button class="poll-button" type="button" data-poll="BIO 204"><span aria-hidden="true">◉</span> Check in</button>
+            <article class="notice-card notice-amber">
+              <div class="notice-icon">◷</div>
+              <div><span class="notice-type">CAT / ASSIGNMENT</span><h3>COMP 112 CAT due in 2 days</h3><p>Submission closes Friday at 4:30 PM on the portal.</p><time>Updated 1 hour ago</time></div>
             </article>
-            <article class="unit-card" data-year="Year 3">
-              <div class="unit-code unit-code-orange">CSC 310</div><div class="unit-main"><div class="unit-title-row"><h3>Database Systems</h3><span class="unit-year">YEAR 3</span></div><p>Mr. Peter Maina <span>·</span> School of Science</p><div class="progress-track progress-orange"><span style="width: 86%"></span></div><div class="progress-label"><span>Coverage</span><strong>86%</strong></div></div><button class="poll-button" type="button" data-poll="CSC 310"><span aria-hidden="true">◉</span> Check in</button>
+            <article class="notice-card notice-green">
+              <div class="notice-icon">↓</div>
+              <div><span class="notice-type">NOTES UPLOADED</span><h3>New lecture notes for BIO 101</h3><p>Week 5 notes are now available in the unit resources.</p><time>Updated yesterday</time></div>
             </article>
           </div>
 
-          <div class="section-heading notes-heading"><div><h2>Shared learning materials</h2><p>Common notes and references for your units</p></div><button type="button" class="button button-outline" id="upload-note"><span aria-hidden="true">＋</span> Share notes</button></div>
-          <div class="notes-grid">
-            <article class="note-card"><span class="file-badge">PDF</span><div><h3>MAT 110 · Week 1–4</h3><p>Dr. Irene Kiptoo <span>·</span> Updated 2 days ago</p></div><button type="button" class="download-button" data-note="mathematics" aria-label="Preview MAT 110 notes">↓</button></article>
-            <article class="note-card"><span class="file-badge file-badge-lilac">PDF</span><div><h3>BIO 204 · Field guide</h3><p>School of Agriculture <span>·</span> Updated 5 days ago</p></div><button type="button" class="download-button" data-note="ecology" aria-label="Preview BIO 204 field guide">↓</button></article>
-          </div>
-        </section>
-
-        <section class="view" id="view-assessments" data-view-panel="assessments" hidden>
-          <div class="page-heading heading-with-action">
-            <div>
-              <p class="eyebrow">PLAN AHEAD <span class="eyebrow-divider">·</span> 03</p>
-              <h1>Know what’s <span class="heading-accent">coming up.</span></h1>
-              <p class="page-description">See assessment dates in one place and keep track of what you’ve completed.</p>
-            </div>
-            <button class="button button-primary" type="button" data-open-assessment><span aria-hidden="true">＋</span> Add assessment</button>
-          </div>
-
-          <div class="assessment-callout"><span class="callout-calendar" aria-hidden="true">▦</span><div><strong>Stay one step ahead</strong><p>Assessment schedules are shared by teaching teams. Check with your lecturer if a date changes.</p></div><span class="callout-count"><strong>3</strong><small>UP NEXT</small></span></div>
-          <div class="assessment-tabs" role="tablist" aria-label="Assessment schedule">
-            <button class="assessment-tab is-selected" type="button" role="tab" aria-selected="true" data-assessment-filter="upcoming">Upcoming <span>3</span></button>
-            <button class="assessment-tab" type="button" role="tab" aria-selected="false" data-assessment-filter="past">Past &amp; completed <span>2</span></button>
-          </div>
-          <div class="assessment-list" id="assessment-list">
-            <article class="assessment-card" data-status="upcoming" data-day-offset="2"><div class="assessment-date"><span></span><strong></strong><small></small></div><div class="assessment-details"><span class="assessment-type type-quiz">QUIZ</span><h3>Database Systems · Quiz 2</h3><p>CSC 310 <span>·</span> 10:00 AM <span>·</span> Science Block 204</p></div><span class="due-label due-soon">IN 2 DAYS</span><button class="assessment-menu" type="button" aria-label="More options for Database Systems quiz">···</button></article>
-            <article class="assessment-card" data-status="upcoming" data-day-offset="6"><div class="assessment-date date-purple"><span></span><strong></strong><small></small></div><div class="assessment-details"><span class="assessment-type type-assignment">ASSIGNMENT</span><h3>Ecology · Field report</h3><p>BIO 204 <span>·</span> Submit by 5:00 PM <span>·</span> Online</p></div><span class="due-label">IN 6 DAYS</span><button class="assessment-menu" type="button" aria-label="More options for Ecology field report">···</button></article>
-            <article class="assessment-card" data-status="upcoming" data-day-offset="10"><div class="assessment-date date-orange"><span></span><strong></strong><small></small></div><div class="assessment-details"><span class="assessment-type type-exam">CAT</span><h3>Foundations of Mathematics · CAT 1</h3><p>MAT 110 <span>·</span> 2:00 PM <span>·</span> Lecture Hall B</p></div><span class="due-label">IN 10 DAYS</span><button class="assessment-menu" type="button" aria-label="More options for Mathematics CAT">···</button></article>
-            <article class="assessment-card" data-status="past" data-day-offset="-4" hidden><div class="assessment-date date-muted"><span></span><strong></strong><small></small></div><div class="assessment-details"><span class="assessment-type type-assignment">ASSIGNMENT</span><h3>Database Systems · ERD exercise</h3><p>CSC 310 <span>·</span> Submitted <span>·</span> Science Block 204</p></div><span class="due-label due-done">COMPLETED</span><button class="assessment-menu" type="button" aria-label="More options for ERD exercise">···</button></article>
-            <article class="assessment-card" data-status="past" data-day-offset="-9" hidden><div class="assessment-date date-muted"><span></span><strong></strong><small></small></div><div class="assessment-details"><span class="assessment-type type-quiz">QUIZ</span><h3>Ecology · Quiz 1</h3><p>BIO 204 <span>·</span> Sat <span>·</span> Online</p></div><span class="due-label due-done">COMPLETED</span><button class="assessment-menu" type="button" aria-label="More options for Ecology quiz">···</button></article>
-          </div>
-
-          <div class="marks-card">
-            <div class="marks-lock" aria-hidden="true">⌑</div>
-            <div class="marks-copy"><h2>Your marks, kept private.</h2><p>In the full service, each member will use a personal 4-digit PIN to view their results.</p></div>
-            <form class="pin-form" id="pin-form">
-              <label for="pin-input">4-digit PIN</label>
-              <div class="pin-entry"><input id="pin-input" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" placeholder="••••" aria-describedby="pin-message"><button type="submit" class="button button-dark">View marks <span aria-hidden="true">→</span></button></div>
-              <p id="pin-message" class="pin-message" aria-live="polite">Demo only — no real marks or PINs are stored or checked here.</p>
-            </form>
-          </div>
-        </section>
-
-        <section class="view" id="view-community" data-view-panel="community" hidden>
-          <div class="page-heading">
-            <p class="eyebrow">CAMPUS CONVERSATION <span class="eyebrow-divider">·</span> 04</p>
-            <h1>Good ideas move <span class="heading-accent">us forward.</span></h1>
-            <p class="page-description">Get important updates from your lecturers and share thoughtful feedback with your community.</p>
-          </div>
-
-          <div class="community-layout">
-            <div class="community-main">
-              <div class="section-heading community-heading"><div><h2>From your campus</h2><p>Announcements and student voices</p></div><label class="select-wrap"><span class="sr-only">Filter campus posts</span><select id="post-filter"><option value="all">All posts</option><option value="announcement">Announcements</option><option value="idea">Student ideas</option></select><span class="select-chevron" aria-hidden="true">⌄</span></label></div>
-              <div class="post-list" id="post-list">
-                <article class="post-card" data-post-type="announcement"><div class="post-author"><div class="avatar avatar-purple" aria-hidden="true">AK</div><div><strong>Dr. Alice Kiplagat</strong><span>School of Science <i>·</i> Lecturer</span></div><time>2 hours ago</time></div><span class="post-label label-announcement">ANNOUNCEMENT</span><h3>CSC 310 lecture moved to Science Block 204</h3><p>Tomorrow’s database systems lecture will be in Room 204 at 10:00 AM. Please check the room finder for any last-minute updates. See you there!</p><div class="post-actions"><button type="button" class="post-action" data-appreciate><span aria-hidden="true">♡</span> Appreciate <b>12</b></button><button type="button" class="post-action" data-reply><span aria-hidden="true">◌</span> Reply</button></div></article>
-                <article class="post-card" data-post-type="idea"><div class="post-author"><div class="avatar avatar-teal" aria-hidden="true">NW</div><div><strong>Naomi Wanjiku</strong><span>Student <i>·</i> School of Agriculture</span></div><time>Yesterday</time></div><span class="post-label label-idea">STUDENT IDEA</span><h3>Could we have a shared revision timetable?</h3><p>A place to see when study groups are meeting would help us plan around lectures and find classmates working on the same units.</p><div class="post-actions"><button type="button" class="post-action" data-appreciate><span aria-hidden="true">♡</span> Appreciate <b>8</b></button><button type="button" class="post-action" data-reply><span aria-hidden="true">◌</span> Reply</button></div></article>
+          <div class="home-grid">
+            <section class="today-panel">
+              <div class="section-heading compact"><div><span class="section-kicker">YOUR DAY</span><h2>Today’s schedule</h2></div><button class="calendar-button" type="button" aria-label="Open calendar">▦</button></div>
+              <div class="schedule-list">
+                <article class="schedule-item is-now"><time>10:00<small>AM</small></time><span class="timeline-dot"></span><div><strong>COMP 112 · Computer Applications</strong><p>LH 4 · Dr. David Mutai</p></div><span class="live-tag">LIVE IN 35</span></article>
+                <article class="schedule-item"><time>12:30<small>PM</small></time><span class="timeline-dot"></span><div><strong>MAT 111 · Discrete Mathematics</strong><p>LT 2 · Prof. Grace Njeri</p></div></article>
+                <article class="schedule-item"><time>03:00<small>PM</small></time><span class="timeline-dot"></span><div><strong>UCU 101 · Communication Skills</strong><p>LR3 · Dr. Mercy Achieng</p></div></article>
               </div>
+            </section>
+
+            <aside class="reminder-panel">
+              <div class="reminder-icon">◎</div>
+              <span class="section-kicker">SMART REMINDER</span>
+              <h2>Start that assignment.</h2>
+              <p>COMP 112 CAT 2 is due in <strong>47 hours</strong>.</p>
+              <button class="button button-dark" type="button" data-view-link="journey">See in Journey <span>→</span></button>
+            </aside>
+          </div>
+
+          <section class="venue-directory" aria-labelledby="venue-heading">
+            <div class="section-heading venue-heading">
+              <div><span class="section-kicker">CAMPUS GUIDE</span><h2 id="venue-heading">Available venues</h2><p>Students can check status; lecturers can schedule lessons and notify the affected cohort.</p></div>
+              <div class="venue-heading-actions"><span class="venue-total" id="venue-total"></span><span class="venue-status-summary" id="venue-status-total"></span><a class="button button-outline lecturer-portal-link" href="lecturer.html">Lecturer portal <span aria-hidden="true">↗</span></a></div>
             </div>
-            <aside class="feedback-panel">
-              <div class="feedback-icon" aria-hidden="true">✳</div><h2>Your voice belongs here.</h2><p>Share what’s working or suggest a change. Keep it kind, clear, and constructive.</p>
-              <form id="feedback-form">
-                <label for="feedback-type">I want to share</label>
-                <select id="feedback-type"><option value="idea">An idea</option><option value="appreciation">Appreciation</option><option value="question">A question</option></select>
-                <label for="feedback-message">Your message</label>
-                <textarea id="feedback-message" rows="4" maxlength="400" placeholder="What would make learning better?" required></textarea>
-                <div class="form-footer"><span id="char-count">0 / 400</span><button class="button button-primary button-full" type="submit">Share with campus <span aria-hidden="true">→</span></button></div>
-                <p class="privacy-note"><span aria-hidden="true">♧</span> Be respectful. This demo doesn’t send or publish your message.</p>
-              </form>
+            <div class="venue-tools">
+              <label class="venue-search"><span aria-hidden="true">⌕</span><span class="sr-only">Search venues</span><input id="venue-search" type="search" placeholder="Search by venue code or type"></label>
+              <label class="venue-date-filter"><span>Availability date</span><input id="venue-date" type="date"></label>
+              <label class="filter-select"><span class="sr-only">Filter venue type</span><select id="venue-filter"><option value="all">All venue types</option><option value="blocks">Lecture blocks</option><option value="halls">Lecture halls</option><option value="theatres">Lecture theatres</option><option value="rooms">Other rooms</option><option value="laboratories">Laboratories</option><option value="workshops">Forestry workshops</option><option value="postgrad">Postgraduate rooms</option></select></label>
+            </div>
+            <p class="venue-availability-hint">Available means no lesson is scheduled for the selected date. Booked venues show the lesson and its exact time.</p>
+            <div class="venue-groups" id="venue-groups"></div>
+            <p class="venue-empty" id="venue-empty" hidden>No venues match your search.</p>
+          </section>
+        </section>
+
+        <section class="view" data-view-panel="journey" hidden>
+          <div class="page-heading heading-with-action">
+            <div><p class="eyebrow">BSC COMPUTER SCIENCE · YEAR 1</p><h1>Your learning journey.</h1><p class="page-description">Track progress and stay ahead of every deadline.</p></div>
+            <button class="button button-outline" type="button" id="reminder-button">＋ Add reminder</button>
+          </div>
+
+          <div class="journey-summary">
+            <div><span>Overall progress</span><strong>68%</strong></div>
+            <div class="summary-track"><span></span></div>
+            <div class="summary-stat"><strong>12</strong><span>Milestones done</span></div>
+            <div class="summary-stat"><strong>4</strong><span>Due this month</span></div>
+          </div>
+
+          <div class="section-heading"><div><span class="section-kicker">SEMESTER 2</span><h2>Registered units</h2></div>
+            <label class="filter-select"><span class="sr-only">Filter units</span><select id="unit-filter"><option value="all">All units</option><option value="science">Science</option><option value="computing">Computing</option></select></label>
+          </div>
+
+          <div class="unit-grid" id="unit-grid">
+            <article class="unit-card" data-category="computing">
+              <div class="unit-card-head"><span class="unit-code">COMP</span><div><span>COMPUTING</span><h3>COMP 112 · Computer Applications</h3></div><strong class="unit-percent">72%</strong></div>
+              <div class="progress-track"><span style="width:72%"></span></div>
+              <div class="milestone-row"><div><strong>3 / 4</strong><span>CATs complete</span></div><div><strong>2 / 3</strong><span>Assignments</span></div><div><strong>76%</strong><span>Attendance</span></div></div>
+            </article>
+            <article class="unit-card" data-category="science">
+              <div class="unit-card-head"><span class="unit-code unit-code-purple">MAT</span><div><span>MATHEMATICS</span><h3>MAT 111 · Discrete Mathematics</h3></div><strong class="unit-percent">64%</strong></div>
+              <div class="progress-track progress-purple"><span style="width:64%"></span></div>
+              <div class="milestone-row"><div><strong>2 / 4</strong><span>CATs complete</span></div><div><strong>2 / 3</strong><span>Assignments</span></div><div><strong>68%</strong><span>Attendance</span></div></div>
+            </article>
+            <article class="unit-card" data-category="science">
+              <div class="unit-card-head"><span class="unit-code unit-code-amber">BIO</span><div><span>LIFE SCIENCES</span><h3>BIO 101 · Fundamentals of Biology</h3></div><strong class="unit-percent">58%</strong></div>
+              <div class="progress-track progress-amber"><span style="width:58%"></span></div>
+              <div class="milestone-row"><div><strong>2 / 4</strong><span>CATs complete</span></div><div><strong>1 / 3</strong><span>Assignments</span></div><div><strong>62%</strong><span>Attendance</span></div></div>
+            </article>
+            <article class="unit-card" data-category="computing">
+              <div class="unit-card-head"><span class="unit-code unit-code-blue">UCU</span><div><span>COMMON UNIT</span><h3>UCU 101 · Communication Skills</h3></div><strong class="unit-percent">81%</strong></div>
+              <div class="progress-track progress-blue"><span style="width:81%"></span></div>
+              <div class="milestone-row"><div><strong>3 / 4</strong><span>CATs complete</span></div><div><strong>3 / 3</strong><span>Assignments</span></div><div><strong>84%</strong><span>Attendance</span></div></div>
+            </article>
+          </div>
+
+          <div class="section-heading upcoming-heading"><div><span class="section-kicker">NEXT 7 DAYS</span><h2>Upcoming deadlines</h2></div></div>
+          <div class="deadline-list">
+            <article><time><strong>14</strong><span>FEB</span></time><div><span>ASSIGNMENT</span><h3>COMP 112 · CAT 2 submission</h3><p>Due Friday at 4:30 PM</p></div><button type="button" class="deadline-button" data-remind>Remind me</button></article>
+            <article><time><strong>18</strong><span>FEB</span></time><div><span>QUIZ</span><h3>MAT 111 · Problem set 6</h3><p>Due Tuesday at 11:59 PM</p></div><button type="button" class="deadline-button" data-remind>Remind me</button></article>
+          </div>
+        </section>
+
+        <section class="view" data-view-panel="lecturers" hidden>
+          <div class="page-heading heading-with-action">
+            <div><p class="eyebrow">UNIT SUPPORT</p><h1>Connect with lecturers.</h1><p class="page-description">Find availability or ask a question where the whole class can benefit.</p></div>
+            <button class="button button-primary" type="button" id="ask-question">＋ Ask a question</button>
+          </div>
+
+          <div class="lecturer-layout">
+            <section>
+              <div class="section-heading"><div><span class="section-kicker">YOUR UNITS</span><h2>Lecturer directory</h2></div></div>
+              <div class="lecturer-list">
+                <article class="lecturer-card">
+                  <div class="lecturer-avatar avatar-green">DM</div><div class="lecturer-info"><span>COMP 112</span><h3>Dr. David Mutai</h3><p>Computer Applications</p></div><div class="availability available"><i></i><span>Available</span></div><button type="button" data-book-slot="Dr. David Mutai">Book 10 min</button>
+                </article>
+                <article class="lecturer-card">
+                  <div class="lecturer-avatar avatar-purple">GN</div><div class="lecturer-info"><span>MAT 111</span><h3>Prof. Grace Njeri</h3><p>Discrete Mathematics</p></div><div class="availability class-now"><i></i><span>In class</span></div><button type="button" data-book-slot="Prof. Grace Njeri">Book 10 min</button>
+                </article>
+                <article class="lecturer-card">
+                  <div class="lecturer-avatar avatar-blue">MA</div><div class="lecturer-info"><span>BIO 101</span><h3>Dr. Mercy Achieng</h3><p>Fundamentals of Biology</p></div><div class="availability office-hours"><i></i><span>Office hours</span></div><button type="button" data-book-slot="Dr. Mercy Achieng">Book 10 min</button>
+                </article>
+              </div>
+            </section>
+
+            <aside class="qa-panel">
+              <div class="section-heading compact"><div><span class="section-kicker">UNIT Q&amp;A</span><h2>Recent questions</h2></div><button class="text-button" type="button" id="new-question-link">New <span>＋</span></button></div>
+              <div class="qa-list" id="qa-list">
+                <article class="qa-card"><div class="qa-tags"><span>COMP 112</span><span>ASSIGNMENT</span></div><h3>Should we submit the CAT as PDF or .docx?</h3><p>PDF is preferred. Make sure your name appears on the first page.</p><div class="qa-meta"><span class="avatar avatar-tiny">DM</span><strong>Dr. Mutai</strong><time>Answered 18m ago</time></div></article>
+                <article class="qa-card"><div class="qa-tags"><span>MAT 111</span><span>REVISION</span></div><h3>Will Set Theory be included in CAT 2?</h3><p>Yes. Review topics 4–6 and the examples from Lecture 8.</p><div class="qa-meta"><span class="avatar avatar-tiny avatar-purple">GN</span><strong>Prof. Njeri</strong><time>Answered 2h ago</time></div></article>
+              </div>
             </aside>
           </div>
         </section>
 
-        <footer class="app-footer"><span>Somalink <span>·</span> A learning coordination concept for the University of Eldoret</span><span>Built for a more connected campus <span aria-hidden="true">✳</span></span></footer>
+        <section class="view" data-view-panel="profile" hidden>
+          <div class="page-heading"><p class="eyebrow">STUDENT SETTINGS</p><h1>Make Somalink yours.</h1><p class="page-description">Complete your identity and academic details for lecturer follow-up and campus updates.</p></div>
+
+          <div class="settings-layout">
+            <aside class="settings-nav" role="tablist" aria-label="Profile settings">
+              <button class="settings-link is-active" id="settings-tab-course" type="button" role="tab" aria-selected="true" aria-controls="settings-panel-course" data-settings-target="course">Student profile</button>
+              <button class="settings-link" id="settings-tab-notifications" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-notifications" data-settings-target="notifications">Notifications</button>
+              <button class="settings-link" id="settings-tab-privacy" type="button" role="tab" aria-selected="false" aria-controls="settings-panel-privacy" data-settings-target="privacy">Privacy</button>
+            </aside>
+            <section class="settings-panel" id="settings-panel-course" role="tabpanel" aria-labelledby="settings-tab-course" data-settings-panel="course">
+              <div class="settings-header">
+                <div class="avatar avatar-large" id="profile-student-avatar">S</div>
+                <div><h2 id="profile-display-name">Your student profile</h2><p id="profile-display-meta">Complete your details so lecturers can identify you.</p></div>
+              </div>
+              <p class="privacy-notice">Your profile details are stored in this browser and can be viewed from the lecturer workspace on this device. This prototype does not provide account security or share profiles across devices.</p>
+              <p id="profile-form-error" class="form-error" role="alert" hidden></p>
+              <form id="profile-form" class="profile-form">
+                <div class="form-grid">
+                  <div class="profile-identity-field"><label for="student-full-name">Full name <span aria-hidden="true">*</span></label><input id="student-full-name" type="text" maxlength="100" autocomplete="name" placeholder="Enter your full name" required></div>
+                  <div class="profile-identity-field"><label for="student-id">Student number <span aria-hidden="true">*</span></label><input id="student-id" type="text" maxlength="40" autocomplete="off" placeholder="Enter your student number" required></div>
+                </div>
+                <div class="form-grid">
+                  <div class="profile-identity-field"><label for="student-email">University email <span aria-hidden="true">*</span></label><input id="student-email" type="email" maxlength="120" autocomplete="email" placeholder="name@uoeld.ac.ke" required></div>
+                  <div class="profile-identity-field"><label for="student-alternate-email">Alternate email (optional)</label><input id="student-alternate-email" type="email" maxlength="120" autocomplete="email" placeholder="Another contact email"></div>
+                </div>
+                <div class="profile-photo-field">
+                  <label for="student-picture">Profile photo <span aria-hidden="true">*</span></label>
+                  <div class="profile-photo-controls">
+                    <div class="avatar avatar-large" id="profile-picture-preview" aria-label="Profile photo preview">S</div>
+                    <div>
+                      <input id="student-picture" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="student-picture-hint" required>
+                      <small id="student-picture-hint">Required. JPG, PNG, or WebP; maximum 1 MB. Lecturers can see this photo with your profile.</small>
+                    </div>
+                  </div>
+                </div>
+                <div class="form-grid">
+                  <div><label for="course-select">Course</label><select id="course-select"><option>BSc Computer Science</option><option>BSc Mathematics</option><option>BSc Education</option></select></div>
+                  <div><label for="year-select">Year</label><select id="year-select"><option value="1">Year 1</option><option value="2">Year 2</option><option value="3">Year 3</option><option value="4">Year 4</option></select></div>
+                </div>
+                <div class="form-grid">
+                  <div><label for="campus-select">Campus</label><select id="campus-select"><option>Main Campus</option><option>Annex Campus</option></select></div>
+                  <div><label for="semester-select">Semester</label><select id="semester-select"><option>Semester 2</option><option>Semester 1</option></select></div>
+                </div>
+                <button class="button button-primary" type="submit">Save profile</button>
+              </form>
+            </section>
+            <section class="settings-panel" id="settings-panel-notifications" role="tabpanel" aria-labelledby="settings-tab-notifications" data-settings-panel="notifications" hidden>
+              <div class="settings-header"><div><h2>Notification preferences</h2><p>Choose which reminders appear in Somalink.</p></div></div>
+              <form id="notification-preferences-form" class="profile-form">
+                <fieldset><legend>Campus updates</legend><label class="toggle-row"><span><strong>Class reminders</strong><small>Notify 30 minutes before class</small></span><input type="checkbox" checked><i></i></label><label class="toggle-row"><span><strong>Lecturer notices</strong><small>Venue changes and urgent updates</small></span><input type="checkbox" checked><i></i></label><label class="toggle-row"><span><strong>Deadline nudges</strong><small>Remind me 48 hours before deadlines</small></span><input type="checkbox" checked><i></i></label></fieldset>
+                <button class="button button-primary" type="submit">Save notification settings</button>
+              </form>
+              <div class="student-flags-section">
+                <div class="assessment-list-heading"><h3>Lecturer follow-ups</h3><span id="student-flag-count">0 alerts</span></div>
+                <p class="notification-note">Private messages from lecturers about marks, attendance, assessments, or academic support.</p>
+                <p id="student-flag-hint" class="assessment-empty" hidden>Add your student number under Course profile to receive direct follow-ups.</p>
+                <p id="student-flags-error" class="form-error" role="alert" hidden>Lecturer follow-ups could not be loaded from this browser.</p>
+                <div id="student-flag-list" class="assessment-list" aria-live="polite"></div>
+              </div>
+            </section>
+            <section class="settings-panel" id="settings-panel-privacy" role="tabpanel" aria-labelledby="settings-tab-privacy" data-settings-panel="privacy" hidden>
+              <div class="settings-header"><div><h2>Assessment privacy</h2><p>Keep your CAT and exam follow-ups behind a PIN.</p></div></div>
+              <p class="privacy-notice">This prototype stores your PIN verifier and assessment notes in this browser only. The PIN is a screen lock, not university-grade security; these are student-entered records, not official marks.</p>
+              <p id="assessment-storage-error" class="form-error" role="alert" hidden>Saved assessment records could not be read. They have not been changed.</p>
+              <div id="pin-setup" class="pin-card" hidden>
+                <h3 id="pin-setup-title">Create your 4-digit PIN</h3>
+                <form id="pin-setup-form" class="privacy-form">
+                  <div id="current-pin-field" hidden><label for="current-pin">Current PIN</label><input id="current-pin" type="password" inputmode="numeric" autocomplete="current-password" pattern="[0-9]{4}" maxlength="4"></div>
+                  <div><label for="new-pin">New 4-digit PIN</label><input id="new-pin" type="password" inputmode="numeric" autocomplete="new-password" pattern="[0-9]{4}" maxlength="4" required></div>
+                  <div><label for="confirm-pin">Confirm PIN</label><input id="confirm-pin" type="password" inputmode="numeric" autocomplete="new-password" pattern="[0-9]{4}" maxlength="4" required></div>
+                  <p id="pin-setup-error" class="form-error" role="alert" hidden></p>
+                  <button class="button button-primary" type="submit">Save PIN</button>
+                </form>
+              </div>
+              <div id="pin-unlock" class="pin-card" hidden>
+                <h3>Unlock assessment tracker</h3>
+                <form id="pin-unlock-form" class="privacy-form">
+                  <div><label for="unlock-pin">4-digit PIN</label><input id="unlock-pin" type="password" inputmode="numeric" autocomplete="current-password" pattern="[0-9]{4}" maxlength="4" required></div>
+                  <p id="pin-unlock-error" class="form-error" role="alert" hidden></p>
+                  <button class="button button-primary" type="submit">Unlock</button>
+                </form>
+              </div>
+              <div id="assessment-tracker" hidden>
+                <div class="tracker-heading">
+                  <div><h3>CAT &amp; exam follow-ups</h3><p>Record marks received, marks you are waiting for, or assessments you missed.</p></div>
+                  <div class="tracker-actions"><button id="change-assessment-pin" class="button button-secondary" type="button">Change PIN</button><button id="lock-assessment-tracker" class="button button-secondary" type="button">Lock</button></div>
+                </div>
+                <form id="assessment-form" class="privacy-form assessment-form">
+                  <div class="form-grid">
+                    <div><label for="assessment-unit">Unit</label><input id="assessment-unit" type="text" maxlength="60" placeholder="e.g. COMP 112" required></div>
+                    <div><label for="assessment-type">Assessment type</label><select id="assessment-type"><option>CAT</option><option>Exam</option></select></div>
+                  </div>
+                  <div class="form-grid">
+                    <div><label for="assessment-title">Assessment name</label><input id="assessment-title" type="text" maxlength="80" placeholder="e.g. CAT 1 or end-semester exam" required></div>
+                    <div><label for="assessment-status">Status</label><select id="assessment-status"><option value="awaiting">I sat it, mark missing</option><option value="received">Mark received</option><option value="missed">I did not sit it</option></select></div>
+                  </div>
+                  <div id="assessment-mark-fields" class="form-grid" hidden>
+                    <div><label for="assessment-mark">Mark received</label><input id="assessment-mark" type="number" min="0" step="0.01" placeholder="e.g. 18"></div>
+                    <div><label for="assessment-out-of">Out of</label><input id="assessment-out-of" type="number" min="0.01" step="0.01" placeholder="e.g. 25"></div>
+                  </div>
+                  <button class="button button-primary" type="submit">Save assessment record</button>
+                </form>
+                <div class="assessment-list-heading"><h3>Your records</h3><span id="assessment-count">0 records</span></div>
+                <div id="assessment-list" class="assessment-list" aria-live="polite"></div>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <footer class="app-footer"><span>Somalink · University of Eldoret</span><span>Built for a more connected campus</span></footer>
       </main>
     </div>
 
-    <dialog class="modal" id="booking-dialog" aria-labelledby="booking-title">
-      <form method="dialog" class="modal-close-fo
-    rm"><button class="modal-close" aria-label="Close dialog">×</button></form>
-      <div class="modal-kicker">ROOM FINDER</div><h2 id="booking-title">Book a campus room</h2><p class="modal-intro">Share your time and unit so others can plan around it.</p>
-      <form id="booking-form" class="modal-form">
-        <label for="booking-room">Room</label><select id="booking-room" required><option>Science Block · Room 204</option><option>Main Library · Seminar Room</option><option>Lecture Hall B · Room 12</option></select>
-        <label for="booking-unit">Unit or class</label><input id="booking-unit" type="text" placeholder="e.g. CSC 310 lecture" required>
-        <div class="form-row"><div><label for="booking-arrival">Arrival</label><input id="booking-arrival" type="time" value="09:00" required></div><div><label for="booking-departure">Departure</label><input id="booking-departure" type="time" value="11:00" required></div></div>
-        <p class="modal-hint">Bookings in this prototype are shown only on this device.</p>
-        <button type="submit" class="button button-primary button-full">Confirm booking <span aria-hidden="true">→</span></button>
+    <dialog class="modal" id="slot-dialog">
+      <form method="dialog" class="modal-close-form"><button class="modal-close" aria-label="Close dialog">×</button></form>
+      <span class="modal-kicker">QUICK CONSULTATION</span><h2 id="slot-title">Book a 10-minute slot</h2>
+      <form id="slot-form" class="modal-form">
+        <label for="slot-date">Date</label><input id="slot-date" type="date" required>
+        <label for="slot-time">Available time</label><select id="slot-time" required><option>09:00 – 09:10 AM</option><option>11:20 – 11:30 AM</option><option>02:00 – 02:10 PM</option></select>
+        <label for="slot-mode">Meeting mode</label><select id="slot-mode"><option>Physical · Lecturer’s office</option><option>Virtual · Online call</option></select>
+        <button class="button button-primary button-full" type="submit">Request slot <span>→</span></button>
       </form>
     </dialog>
 
-    <dialog class="modal" id="assessment-dialog" aria-labelledby="assessment-title">
+    <dialog class="modal" id="question-dialog">
       <form method="dialog" class="modal-close-form"><button class="modal-close" aria-label="Close dialog">×</button></form>
-      <div class="modal-kicker">ASSESSMENT PLANNER</div><h2 id="assessment-title">Add an assessment</h2><p class="modal-intro">Add a reminder to this demo schedule.</p>
-      <form id="assessment-form" class="modal-form">
-        <label for="assessment-name">Assessment</label><input id="assessment-name" type="text" placeholder="e.g. MAT 110 · CAT 2" required>
-        <div class="form-row"><div><label for="assessment-date">Date</label><input id="assessment-date" type="date" required></div><div><label for="assessment-time">Time</label><input id="assessment-time" type="time" value="10:00" required></div></div>
-        <label for="assessment-unit">Unit code</label><input id="assessment-unit" type="text" placeholder="e.g. MAT 110" required>
-        <p class="modal-hint">This reminder is not shared with lecturers or other students.</p>
-        <button type="submit" class="button button-primary button-full">Add to my schedule <span aria-hidden="true">→</span></button>
+      <span class="modal-kicker">UNIT Q&amp;A</span><h2>Ask a question</h2>
+      <form id="question-form" class="modal-form">
+        <label for="question-unit">Unit</label><select id="question-unit"><option>COMP 112 · Computer Applications</option><option>MAT 111 · Discrete Mathematics</option><option>BIO 101 · Fundamentals of Biology</option></select>
+        <label for="question-topic">Topic tag</label><select id="question-topic"><option>Assignment</option><option>Lecture</option><option>Revision</option><option>Assessment</option></select>
+        <label for="question-text">Question</label><textarea id="question-text" maxlength="280" placeholder="What would you like clarified?" required></textarea>
+        <button class="button button-primary button-full" type="submit">Post question <span>→</span></button>
       </form>
-    </dialog>
-
-    <dialog class="modal note-modal" id="note-dialog" aria-labelledby="note-title">
-      <form method="dialog" class="modal-close-form"><button class="modal-close" aria-label="Close dialog">×</button></form>
-      <div class="modal-kicker">SHARED STUDY NOTES</div><h2 id="note-title">Unit notes</h2><p class="modal-intro" id="note-description"></p>
-      <div class="note-preview" id="note-preview"></div>
-      <button type="button" class="button button-primary button-full" id="print-notes">Print or save as PDF <span aria-hidden="true">→</span></button>
-    </dialog>
-
-    <dialog class="modal" id="poll-dialog" aria-labelledby="poll-title">
-      <form method="dialog" class="modal-close-form"><button class="modal-close" aria-label="Close dialog">×</button></form>
-      <div class="modal-kicker">UNIT CHECK-IN</div><h2 id="poll-title">How is this unit going?</h2><p class="modal-intro" id="poll-unit-name"></p>
-      <div class="poll-options"><button type="button" data-poll-vote="on-track"><span aria-hidden="true">✦</span><strong>On track</strong><small>Coverage feels right</small></button><button type="button" data-poll-vote="needs-support"><span aria-hidden="true">↗</span><strong>Needs support</strong><small>I’d like more help</small></button></div>
-      <p class="modal-hint">This demo records your selection only on this page.</p>
     </dialog>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>

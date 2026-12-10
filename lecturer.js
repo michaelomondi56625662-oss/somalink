@@ -1,0 +1,624 @@
+const campusData = window.SomalinkCampus;
+const scheduleStorageKey = campusData.scheduleStorageKey;
+const studentFlagsStorageKey = campusData.studentFlagsStorageKey;
+const studentProfileStorageKey = campusData.studentProfileStorageKey;
+const toast = document.getElementById('toast');
+const venueList = document.getElementById('venue-groups');
+const venueDateInput = document.getElementById('venue-date');
+const lessonRoomInput = document.getElementById('lesson-room');
+const lessonDialog = document.getElementById('lesson-dialog');
+const lessonForm = document.getElementById('lesson-form');
+const lessonDateInput = document.getElementById('lesson-date');
+const lessonCourseInput = document.getElementById('lesson-course');
+const lessonYearInput = document.getElementById('lesson-year');
+const studentFlagForm = document.getElementById('student-flag-form');
+const studentFlagList = document.getElementById('lecturer-flag-list');
+const studentFlagCount = document.getElementById('lecturer-flag-count');
+const studentFlagError = document.getElementById('student-flag-error');
+const flagStudentIdInput = document.getElementById('flag-student-id');
+const studentProfileLookup = document.getElementById('student-profile-lookup');
+const studentProfileLookupMessage = document.getElementById('student-profile-lookup-message');
+const studentLookupAvatar = document.getElementById('student-lookup-avatar');
+const studentLookupName = document.getElementById('student-lookup-name');
+const studentLookupMeta = document.getElementById('student-lookup-meta');
+const studentLookupEmail = document.getElementById('student-lookup-email');
+const studentLookupAlternateEmail = document.getElementById('student-lookup-alternate-email');
+let toastTimer;
+let studentFlags = [];
+let studentFlagsLoadError = false;
+let matchedStudentProfile = null;
+
+function showToast(message) {
+  toast.textContent = message;
+  toast.classList.add('is-visible');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('is-visible'), 3200);
+}
+
+function readStudentProfile() {
+  const stored = window.localStorage.getItem(studentProfileStorageKey);
+  if (!stored) return null;
+  if (!stored.trim().startsWith('{')) return { studentId: stored };
+  const profile = JSON.parse(stored);
+  if (!profile || typeof profile !== 'object' || Array.isArray(profile)) {
+    throw new TypeError('Saved student profile has an unexpected format.');
+  }
+  return profile;
+}
+
+function getStudentInitials(name) {
+  return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toLocaleUpperCase() || 'S';
+}
+
+function renderStudentProfileLookup() {
+  matchedStudentProfile = null;
+  studentProfileLookup.hidden = true;
+  studentProfileLookupMessage.hidden = false;
+  const studentId = flagStudentIdInput.value.trim().toLocaleUpperCase();
+  if (!studentId) {
+    studentProfileLookupMessage.textContent = 'Enter a student number to look up a saved profile in this browser.';
+    return;
+  }
+
+  let profile;
+  try {
+    profile = readStudentProfile();
+  } catch (error) {
+    console.error('Could not read the student profile for lecturer lookup.', error);
+    studentProfileLookupMessage.textContent = 'The saved student profile could not be read from this browser.';
+    return;
+  }
+  if (!profile || typeof profile.studentId !== 'string' || profile.studentId.trim().toLocaleUpperCase() !== studentId) {
+    studentProfileLookupMessage.textContent = 'No saved profile matches this student number in this browser. You can still send a follow-up by student number.';
+    return;
+  }
+  const hasPicture = typeof profile.profilePicture === 'string'
+    && /^data:image\/(?:jpeg|png|webp);base64,/.test(profile.profilePicture);
+  if (typeof profile.fullName !== 'string' || !profile.fullName
+      || typeof profile.universityEmail !== 'string' || !profile.universityEmail || !hasPicture) {
+    studentProfileLookupMessage.textContent = 'This student profile is incomplete. Ask the student to add their name, university email, and profile photo.';
+    return;
+  }
+
+  matchedStudentProfile = profile;
+  studentProfileLookup.hidden = false;
+  studentProfileLookupMessage.hidden = true;
+  studentLookupName.textContent = profile.fullName;
+  studentLookupMeta.textContent = `${profile.course || 'Course not set'} · Year ${profile.year || 'not set'}${profile.semester ? ` · ${profile.semester}` : ''}${profile.campus ? ` · ${profile.campus}` : ''}`;
+  studentLookupEmail.textContent = profile.universityEmail;
+  studentLookupAlternateEmail.textContent = profile.alternateEmail || '';
+  studentLookupAlternateEmail.hidden = !profile.alternateEmail;
+  studentLookupAvatar.replaceChildren();
+  const image = document.createElement('img');
+  image.src = profile.profilePicture;
+  image.alt = `${profile.fullName} profile photo`;
+  studentLookupAvatar.append(image);
+}
+
+function readClassSchedule() {
+  try {
+    const stored = window.localStorage.getItem(scheduleStorageKey);
+    if (!stored) return { lessons: [], notifications: [] };
+    const schedule = JSON.parse(stored);
+    if (!schedule || !Array.isArray(schedule.lessons) || !Array.isArray(schedule.notifications)) {
+      throw new TypeError('Saved schedule data has an unexpected format.');
+    }
+    return schedule;
+  } catch (error) {
+    console.error('Could not load the saved Somalink class schedule.', error);
+    showToast('Saved class plans could not be loaded from this browser.');
+    return { lessons: [], notifications: [] };
+  }
+}
+
+let classSchedule = readClassSchedule();
+
+function saveClassSchedule() {
+  try {
+    window.localStorage.setItem(scheduleStorageKey, JSON.stringify(classSchedule));
+    return true;
+  } catch (error) {
+    console.error('Could not save the Somalink class schedule.', error);
+    showToast('Unable to save this class plan in this browser.');
+    return false;
+  }
+}
+
+function readStudentFlags() {
+  const stored = window.localStorage.getItem(studentFlagsStorageKey);
+  if (!stored) return [];
+  const flags = JSON.parse(stored);
+  const validFlag = (flag) => flag
+    && typeof flag.id === 'string'
+    && typeof flag.studentId === 'string'
+    && typeof flag.reason === 'string'
+    && typeof flag.details === 'string'
+    && typeof flag.lecturer === 'string'
+    && typeof flag.course === 'string'
+    && typeof flag.year === 'string'
+    && typeof flag.unit === 'string'
+    && typeof flag.createdAt === 'string'
+    && !Number.isNaN(Date.parse(flag.createdAt))
+    && typeof flag.read === 'boolean';
+  if (!Array.isArray(flags) || !flags.every(validFlag)) {
+    throw new TypeError('Saved student follow-ups have an unexpected format.');
+  }
+  return flags;
+}
+
+function loadStudentFlags() {
+  try {
+    studentFlags = readStudentFlags();
+    studentFlagsLoadError = false;
+    studentFlagError.hidden = true;
+  } catch (error) {
+    studentFlagsLoadError = true;
+    studentFlagError.hidden = false;
+    console.error('Could not load student follow-ups.', error);
+  }
+  studentFlagForm.querySelectorAll('input, select, textarea, button').forEach((control) => {
+    control.disabled = studentFlagsLoadError;
+  });
+  return !studentFlagsLoadError;
+}
+
+function saveStudentFlags(nextFlags) {
+  try {
+    window.localStorage.setItem(studentFlagsStorageKey, JSON.stringify(nextFlags));
+    studentFlags = nextFlags;
+    return true;
+  } catch (error) {
+    console.error('Could not save student follow-ups.', error);
+    showToast('Unable to save this student follow-up in this browser.');
+    return false;
+  }
+}
+
+function renderStudentFlags() {
+  const flags = [...studentFlags].sort((first, second) => second.createdAt.localeCompare(first.createdAt));
+  studentFlagCount.textContent = `${flags.length} ${flags.length === 1 ? 'alert' : 'alerts'}`;
+  studentFlagList.replaceChildren();
+  if (flags.length === 0) {
+    const empty = document.createElement('p');
+    empty.className = 'assessment-empty';
+    empty.textContent = 'No student follow-ups have been sent.';
+    studentFlagList.append(empty);
+    return;
+  }
+
+  flags.forEach((flag) => {
+    const item = document.createElement('article');
+    item.className = 'assessment-record';
+    const copy = document.createElement('div');
+    copy.className = 'assessment-record-copy';
+    const title = document.createElement('strong');
+    title.textContent = `${flag.studentName ? `${flag.studentName} · ` : ''}${flag.studentId} · ${flag.reason}${flag.unit ? ` · ${flag.unit}` : ''}`;
+    const message = document.createElement('small');
+    message.textContent = flag.details;
+    const meta = document.createElement('small');
+    meta.textContent = `${flag.course}, Year ${flag.year} · ${flag.lecturer} · ${new Date(flag.createdAt).toLocaleString()}`;
+    copy.append(title, message, meta);
+    if (flag.studentEmail) {
+      const email = document.createElement('small');
+      email.textContent = `Student email: ${flag.studentEmail}`;
+      copy.append(email);
+    }
+    const remove = document.createElement('button');
+    remove.className = 'assessment-delete';
+    remove.type = 'button';
+    remove.dataset.removeStudentFlag = flag.id;
+    remove.textContent = 'Remove';
+    remove.setAttribute('aria-label', `Remove follow-up for ${flag.studentId}`);
+    item.append(copy, remove);
+    studentFlagList.append(item);
+  });
+}
+
+loadStudentFlags();
+flagStudentIdInput.addEventListener('input', renderStudentProfileLookup);
+renderStudentProfileLookup();
+
+const today = new Date();
+const todayValue = campusData.localDateValue(today);
+const tomorrowValue = campusData.localDateValue(campusData.addDays(today, 1));
+venueDateInput.min = todayValue;
+venueDateInput.value = classSchedule.availabilityDate && classSchedule.availabilityDate >= todayValue
+  ? classSchedule.availabilityDate
+  : tomorrowValue;
+lessonDateInput.min = todayValue;
+lessonDateInput.value = tomorrowValue;
+
+const venueCount = campusData.venueGroups.reduce((total, group) => (
+  total + group.subgroups.reduce((subtotal, subgroup) => subtotal + subgroup.venues.length, 0)
+), 0);
+document.getElementById('lecturer-venue-count').textContent = String(venueCount);
+
+campusData.venueGroups.forEach((group) => {
+  const details = document.createElement('details');
+  details.className = 'venue-group';
+  details.dataset.category = group.category;
+
+  const summary = document.createElement('summary');
+  const title = document.createElement('strong');
+  title.textContent = group.title;
+  const count = document.createElement('span');
+  const groupCount = group.subgroups.reduce((total, subgroup) => total + subgroup.venues.length, 0);
+  count.textContent = `${groupCount} ${groupCount === 1 ? 'venue' : 'venues'}`;
+  summary.append(title, count);
+
+  const content = document.createElement('div');
+  content.className = 'venue-content';
+  group.subgroups.forEach((subgroup) => {
+    const subgroupElement = document.createElement('div');
+    subgroupElement.className = 'venue-subgroup';
+    if (subgroup.title) {
+      const heading = document.createElement('h3');
+      heading.textContent = subgroup.title;
+      subgroupElement.append(heading);
+    }
+
+    const cards = document.createElement('div');
+    cards.className = 'venue-cards';
+    subgroup.venues.forEach((venue) => {
+      const card = document.createElement('article');
+      card.className = 'venue-card';
+      card.dataset.venue = venue;
+      card.dataset.search = `${group.title} ${subgroup.title || ''} ${venue}`.toLowerCase();
+
+      const cardHeader = document.createElement('div');
+      cardHeader.className = 'venue-card-header';
+      const name = document.createElement('strong');
+      name.className = 'venue-code';
+      name.textContent = venue;
+      const status = document.createElement('span');
+      status.className = 'venue-status is-available';
+      status.textContent = 'Available';
+      cardHeader.append(name, status);
+
+      const schedule = document.createElement('div');
+      schedule.className = 'venue-card-schedule';
+      const freeMessage = document.createElement('p');
+      freeMessage.className = 'venue-free-message';
+      freeMessage.textContent = 'No lessons scheduled.';
+      schedule.append(freeMessage);
+
+      const bookButton = document.createElement('button');
+      bookButton.className = 'venue-book-button';
+      bookButton.type = 'button';
+      bookButton.dataset.bookRoom = venue;
+      bookButton.textContent = 'Plan lesson here';
+      card.append(cardHeader, schedule, bookButton);
+      cards.append(card);
+
+      const option = document.createElement('option');
+      option.value = venue;
+      option.textContent = venue;
+      let optionGroup = lessonRoomInput.querySelector(`optgroup[label="${group.title}"]`);
+      if (!optionGroup) {
+        optionGroup = document.createElement('optgroup');
+        optionGroup.label = group.title;
+        lessonRoomInput.append(optionGroup);
+      }
+      optionGroup.append(option);
+    });
+    subgroupElement.append(cards);
+    content.append(subgroupElement);
+  });
+  details.append(summary, content);
+  venueList.append(details);
+});
+
+function renderVenueAvailability() {
+  const date = venueDateInput.value;
+  let availableCount = 0;
+  let bookedCount = 0;
+  venueList.querySelectorAll('.venue-card').forEach((card) => {
+    const lessons = classSchedule.lessons
+      .filter((lesson) => lesson.status !== 'cancelled' && lesson.room === card.dataset.venue && lesson.date === date)
+      .sort((first, second) => first.startTime.localeCompare(second.startTime));
+    const status = card.querySelector('.venue-status');
+    const schedule = card.querySelector('.venue-card-schedule');
+    schedule.replaceChildren();
+
+    if (lessons.length === 0) {
+      status.className = 'venue-status is-available';
+      status.textContent = 'Available';
+      const message = document.createElement('p');
+      message.className = 'venue-free-message';
+      message.textContent = 'No lessons scheduled.';
+      schedule.append(message);
+      availableCount += 1;
+      return;
+    }
+
+    status.className = 'venue-status is-booked';
+    status.textContent = 'Booked';
+    bookedCount += 1;
+    lessons.forEach((lesson) => {
+      const item = document.createElement('div');
+      item.className = 'venue-booking';
+      const unit = document.createElement('strong');
+      unit.textContent = lesson.unit;
+      const topic = document.createElement('span');
+      topic.textContent = lesson.topic;
+      const time = document.createElement('small');
+      time.textContent = `${campusData.formatTime(lesson.startTime)}–${campusData.formatTime(lesson.endTime)} · ${lesson.lecturer}`;
+      item.append(unit, topic, time);
+      schedule.append(item);
+    });
+  });
+
+  document.getElementById('lecturer-available-count').textContent = String(availableCount);
+  document.getElementById('lecturer-booked-count').textContent = String(bookedCount);
+}
+
+function renderLessonList() {
+  const list = document.getElementById('lesson-list');
+  const lessons = classSchedule.lessons
+    .filter((lesson) => lesson.status !== 'cancelled' && lesson.date === venueDateInput.value)
+    .sort((first, second) => first.startTime.localeCompare(second.startTime));
+  list.replaceChildren();
+
+  if (lessons.length === 0) {
+    const empty = document.createElement('p');
+    empty.className = 'empty-state';
+    empty.textContent = 'No lessons booked for this date. All venues are free to schedule.';
+    list.append(empty);
+    return;
+  }
+
+  lessons.forEach((lesson) => {
+    const card = document.createElement('article');
+    card.className = 'lecturer-booking-card';
+    const time = document.createElement('time');
+    time.textContent = `${campusData.formatTime(lesson.startTime)}–${campusData.formatTime(lesson.endTime)}`;
+    const details = document.createElement('div');
+    details.className = 'lecturer-booking-details';
+    const unit = document.createElement('strong');
+    unit.textContent = lesson.unit;
+    const topic = document.createElement('span');
+    topic.textContent = lesson.topic;
+    const meta = document.createElement('small');
+    const cohort = lesson.course === 'all' ? 'All courses' : lesson.course;
+    const year = lesson.year === 'all' ? 'all years' : `Year ${lesson.year}`;
+    meta.textContent = `${lesson.room} · ${lesson.lecturer} · ${cohort} · ${year}`;
+    details.append(unit, topic, meta);
+
+    const cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.className = 'cancel-booking-button';
+    cancel.dataset.cancelBooking = lesson.id;
+    cancel.textContent = 'Cancel';
+    card.append(time, details, cancel);
+    list.append(card);
+  });
+}
+
+function renderVenueFilters() {
+  const query = document.getElementById('venue-search').value.trim().toLowerCase();
+  const category = document.getElementById('venue-filter').value;
+  let visibleCount = 0;
+
+  venueList.querySelectorAll('.venue-group').forEach((group) => {
+    const categoryMatches = category === 'all' || group.dataset.category === category;
+    let groupMatches = false;
+    group.querySelectorAll('.venue-subgroup').forEach((subgroup) => {
+      let subgroupMatches = false;
+      subgroup.querySelectorAll('.venue-card').forEach((card) => {
+        const matches = !query || card.dataset.search.includes(query);
+        card.hidden = !matches;
+        if (matches) {
+          subgroupMatches = true;
+          groupMatches = true;
+          if (categoryMatches) visibleCount += 1;
+        }
+      });
+      subgroup.hidden = !subgroupMatches;
+    });
+    group.hidden = !categoryMatches || !groupMatches;
+    if (query && categoryMatches && groupMatches) group.open = true;
+  });
+  document.getElementById('venue-empty').hidden = visibleCount > 0;
+}
+
+function openLessonDialog(room) {
+  if (room) lessonRoomInput.value = room;
+  lessonDialog.showModal();
+}
+
+document.getElementById('plan-lesson').addEventListener('click', () => openLessonDialog());
+venueList.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-book-room]');
+  if (button) openLessonDialog(button.dataset.bookRoom);
+});
+
+function saveLesson(lesson) {
+  const notification = {
+    ...lesson,
+    type: 'scheduled',
+    createdAt: new Date().toISOString(),
+    read: false,
+  };
+  const previousAvailabilityDate = classSchedule.availabilityDate;
+  classSchedule.lessons.unshift(lesson);
+  classSchedule.notifications.unshift(notification);
+  classSchedule.availabilityDate = lesson.date;
+  if (!saveClassSchedule()) {
+    classSchedule.lessons.shift();
+    classSchedule.notifications.shift();
+    if (previousAvailabilityDate === undefined) delete classSchedule.availabilityDate;
+    else classSchedule.availabilityDate = previousAvailabilityDate;
+    return false;
+  }
+  venueDateInput.value = lesson.date;
+  renderVenueAvailability();
+  renderLessonList();
+  renderVenueFilters();
+  lessonForm.reset();
+  lessonDateInput.value = tomorrowValue;
+  lessonYearInput.disabled = false;
+  lessonDialog.close();
+  showToast('Lesson scheduled. A notice was saved for the selected student cohort.');
+  return true;
+}
+
+lessonCourseInput.addEventListener('change', () => {
+  if (lessonCourseInput.value === 'all') {
+    lessonYearInput.value = 'all';
+    lessonYearInput.disabled = true;
+  } else {
+    lessonYearInput.disabled = false;
+    if (lessonYearInput.value === 'all') lessonYearInput.value = '1';
+  }
+});
+
+lessonForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const unit = document.getElementById('lesson-unit').value.trim();
+  const topic = document.getElementById('lesson-topic').value.trim();
+  const room = lessonRoomInput.value;
+  const lecturer = document.getElementById('lesson-lecturer').value.trim();
+  const date = lessonDateInput.value;
+  const startTime = document.getElementById('lesson-start').value;
+  const endTime = document.getElementById('lesson-end').value;
+  const course = lessonCourseInput.value;
+  const year = lessonYearInput.value;
+  const currentDate = campusData.localDateValue(new Date());
+
+  if (startTime >= endTime) {
+    showToast('Choose an end time later than the lesson start.');
+    return;
+  }
+  if (date < currentDate) {
+    showToast('Choose today or a future date for the lesson.');
+    return;
+  }
+  if (date === currentDate) {
+    const now = new Date();
+    const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    if (startTime <= currentTime) {
+      showToast('Choose a future start time so students can plan ahead.');
+      return;
+    }
+  }
+
+  const conflict = classSchedule.lessons.find((lesson) => (
+    lesson.status !== 'cancelled'
+    && lesson.room === room
+    && lesson.date === date
+    && startTime < lesson.endTime
+    && lesson.startTime < endTime
+  ));
+  if (conflict) {
+    showToast(`${room} is already booked from ${campusData.formatTime(conflict.startTime)} to ${campusData.formatTime(conflict.endTime)}.`);
+    return;
+  }
+
+  saveLesson({
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    unit,
+    topic,
+    room,
+    lecturer,
+    date,
+    startTime,
+    endTime,
+    course,
+    year,
+    status: 'scheduled',
+  });
+});
+
+function cancelLesson(id) {
+  const lesson = classSchedule.lessons.find((item) => item.id === id && item.status !== 'cancelled');
+  if (!lesson || !window.confirm(`Cancel ${lesson.unit} in ${lesson.room}? A cancellation notice will be created for its cohort.`)) return;
+
+  lesson.status = 'cancelled';
+  classSchedule.notifications.unshift({
+    ...lesson,
+    type: 'cancelled',
+    createdAt: new Date().toISOString(),
+    read: false,
+  });
+  if (!saveClassSchedule()) {
+    lesson.status = 'scheduled';
+    classSchedule.notifications.shift();
+    return;
+  }
+  renderVenueAvailability();
+  renderLessonList();
+  showToast('Lesson cancelled. A notice was saved for the affected cohort.');
+}
+
+document.getElementById('lesson-list').addEventListener('click', (event) => {
+  const button = event.target.closest('[data-cancel-booking]');
+  if (button) cancelLesson(button.dataset.cancelBooking);
+});
+
+studentFlagForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  if (!loadStudentFlags()) return;
+  renderStudentProfileLookup();
+  const flag = {
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    studentId: flagStudentIdInput.value.trim().toLocaleUpperCase(),
+    studentName: matchedStudentProfile ? matchedStudentProfile.fullName : '',
+    studentEmail: matchedStudentProfile ? matchedStudentProfile.universityEmail : '',
+    lecturer: document.getElementById('flag-lecturer').value.trim(),
+    course: document.getElementById('flag-course').value,
+    year: document.getElementById('flag-year').value,
+    unit: document.getElementById('flag-unit').value.trim(),
+    reason: document.getElementById('flag-reason').value,
+    details: document.getElementById('flag-details').value.trim(),
+    createdAt: new Date().toISOString(),
+    read: false
+  };
+  if (!flag.studentId || !flag.lecturer || !flag.details) {
+    showToast('Complete the student number, lecturer name, and message.');
+    return;
+  }
+  if (!saveStudentFlags([...studentFlags, flag])) return;
+  renderStudentFlags();
+  studentFlagForm.reset();
+  showToast('Student follow-up sent to their profile notifications.');
+});
+
+studentFlagList.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-remove-student-flag]');
+  if (!button || !loadStudentFlags()) return;
+  const nextFlags = studentFlags.filter((flag) => flag.id !== button.dataset.removeStudentFlag);
+  if (saveStudentFlags(nextFlags)) renderStudentFlags();
+});
+
+venueDateInput.addEventListener('change', () => {
+  const previousDate = classSchedule.availabilityDate;
+  classSchedule.availabilityDate = venueDateInput.value;
+  if (!saveClassSchedule()) {
+    if (previousDate === undefined) delete classSchedule.availabilityDate;
+    else classSchedule.availabilityDate = previousDate;
+  }
+  renderVenueAvailability();
+  renderLessonList();
+});
+document.getElementById('venue-search').addEventListener('input', renderVenueFilters);
+document.getElementById('venue-filter').addEventListener('change', renderVenueFilters);
+
+window.addEventListener('storage', (event) => {
+  if (event.key === scheduleStorageKey) {
+    classSchedule = readClassSchedule();
+    const savedDate = classSchedule.availabilityDate;
+    if (savedDate && savedDate >= campusData.localDateValue(new Date())) venueDateInput.value = savedDate;
+    renderVenueAvailability();
+    renderLessonList();
+    renderVenueFilters();
+  }
+  if (event.key === studentFlagsStorageKey) {
+    loadStudentFlags();
+    renderStudentFlags();
+  }
+  if (event.key === studentProfileStorageKey) renderStudentProfileLookup();
+});
+
+renderVenueAvailability();
+renderLessonList();
+renderStudentFlags();
