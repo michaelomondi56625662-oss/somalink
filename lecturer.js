@@ -2,6 +2,7 @@ const campusData = window.SomalinkCampus;
 const scheduleStorageKey = campusData.scheduleStorageKey;
 const studentFlagsStorageKey = campusData.studentFlagsStorageKey;
 const studentProfileStorageKey = campusData.studentProfileStorageKey;
+const assessmentRecordsStorageKey = campusData.assessmentRecordsStorageKey;
 const toast = document.getElementById('toast');
 const venueList = document.getElementById('venue-groups');
 const venueDateInput = document.getElementById('venue-date');
@@ -23,10 +24,24 @@ const studentLookupName = document.getElementById('student-lookup-name');
 const studentLookupMeta = document.getElementById('student-lookup-meta');
 const studentLookupEmail = document.getElementById('student-lookup-email');
 const studentLookupAlternateEmail = document.getElementById('student-lookup-alternate-email');
+const flagAssessmentTypeInput = document.getElementById('flag-assessment-type');
+const flagAssessmentStatusInput = document.getElementById('flag-assessment-status');
+const flagAssessmentMarkInput = document.getElementById('flag-assessment-mark');
+const flagAssessmentOutOfInput = document.getElementById('flag-assessment-out-of');
+const assessmentRecordForm = document.getElementById('assessment-record-form');
+const assessmentRecordError = document.getElementById('assessment-record-error');
+const assessmentRecordList = document.getElementById('assessment-record-list');
+const assessmentRecordCount = document.getElementById('assessment-record-count');
+const recordAssessmentStatusInput = document.getElementById('record-assessment-status');
+const recordMarkInput = document.getElementById('record-mark');
+const recordOutOfInput = document.getElementById('record-out-of');
+const assessmentUnits = ['MATH111', 'MATH112', 'COMP111', 'COMP112', 'SHUM111', 'STAT111', 'PHY111', 'PHY PRAC'];
 let toastTimer;
 let studentFlags = [];
 let studentFlagsLoadError = false;
 let matchedStudentProfile = null;
+let lecturerAssessmentRecords = [];
+let lecturerAssessmentRecordsLoadError = false;
 
 function showToast(message) {
   toast.textContent = message;
@@ -137,6 +152,10 @@ function readStudentFlags() {
     && typeof flag.course === 'string'
     && typeof flag.year === 'string'
     && typeof flag.unit === 'string'
+    && (flag.assessmentType === undefined || typeof flag.assessmentType === 'string')
+    && (flag.assessmentStatus === undefined || typeof flag.assessmentStatus === 'string')
+    && (flag.mark === undefined || flag.mark === null || Number.isFinite(flag.mark))
+    && (flag.outOf === undefined || flag.outOf === null || Number.isFinite(flag.outOf))
     && typeof flag.createdAt === 'string'
     && !Number.isNaN(Date.parse(flag.createdAt))
     && typeof flag.read === 'boolean';
@@ -192,9 +211,23 @@ function renderStudentFlags() {
     const copy = document.createElement('div');
     copy.className = 'assessment-record-copy';
     const title = document.createElement('strong');
-    title.textContent = `${flag.studentName ? `${flag.studentName} · ` : ''}${flag.studentId} · ${flag.reason}${flag.unit ? ` · ${flag.unit}` : ''}`;
+    const assessmentTitle = flag.assessmentType ? ` · ${flag.assessmentType}` : '';
+    title.textContent = `${flag.studentName ? `${flag.studentName} · ` : ''}${flag.studentId} · ${flag.reason}${flag.unit ? ` · ${flag.unit}` : ''}${assessmentTitle}`;
     const message = document.createElement('small');
     message.textContent = flag.details;
+    if (flag.assessmentStatus === 'received' && flag.mark !== null && flag.outOf !== null) {
+      const mark = document.createElement('small');
+      mark.textContent = `Lecturer-recorded mark: ${flag.mark} / ${flag.outOf}`;
+      copy.append(mark);
+    } else if (flag.assessmentStatus === 'awaiting') {
+      const waiting = document.createElement('small');
+      waiting.textContent = 'Lecturer status: mark missing';
+      copy.append(waiting);
+    } else if (flag.assessmentStatus === 'missed') {
+      const missed = document.createElement('small');
+      missed.textContent = 'Lecturer status: missed assessment';
+      copy.append(missed);
+    }
     const meta = document.createElement('small');
     meta.textContent = `${flag.course}, Year ${flag.year} · ${flag.lecturer} · ${new Date(flag.createdAt).toLocaleString()}`;
     copy.append(title, message, meta);
@@ -213,6 +246,139 @@ function renderStudentFlags() {
     studentFlagList.append(item);
   });
 }
+
+function readLecturerAssessmentRecords() {
+  const stored = window.localStorage.getItem(assessmentRecordsStorageKey);
+  if (!stored) return [];
+  const records = JSON.parse(stored);
+  const validRecord = (record) => record
+    && typeof record.id === 'string'
+    && typeof record.studentId === 'string'
+    && [1, 2, 3, 4].includes(Number(record.year))
+    && (record.semester === undefined || [1, 2].includes(Number(record.semester)))
+    && assessmentUnits.includes(record.unit)
+    && ['CAT', 'Exam'].includes(record.assessmentType)
+    && typeof record.title === 'string'
+    && ['received', 'awaiting', 'missed'].includes(record.status)
+    && (record.mark === null || Number.isFinite(record.mark))
+    && (record.outOf === null || Number.isFinite(record.outOf))
+    && typeof record.lecturer === 'string'
+    && typeof record.createdAt === 'string'
+    && !Number.isNaN(Date.parse(record.createdAt));
+  if (!Array.isArray(records) || !records.every(validRecord)) {
+    throw new TypeError('Saved lecturer assessment records have an unexpected format.');
+  }
+  return records;
+}
+
+function renderLecturerAssessmentRecords() {
+  const records = [...lecturerAssessmentRecords]
+    .sort((first, second) => second.createdAt.localeCompare(first.createdAt));
+  assessmentRecordCount.textContent = `${records.length} ${records.length === 1 ? 'record' : 'records'}`;
+  assessmentRecordList.replaceChildren();
+  if (records.length === 0) {
+    const empty = document.createElement('p');
+    empty.className = 'assessment-empty';
+    empty.textContent = 'No assessment records have been uploaded.';
+    assessmentRecordList.append(empty);
+    return;
+  }
+  records.slice(0, 10).forEach((record) => {
+    const item = document.createElement('article');
+    item.className = 'assessment-record';
+    const copy = document.createElement('div');
+    copy.className = 'assessment-record-copy';
+    const title = document.createElement('strong');
+    const semester = record.semester === undefined ? 'Semester not recorded' : `Semester ${record.semester}`;
+    title.textContent = `${record.studentId} · Year ${record.year} · ${semester} · ${record.unit} · ${record.assessmentType}: ${record.title}`;
+    const status = document.createElement('span');
+    status.className = `assessment-record-status${record.status === 'received' ? ' is-received' : record.status === 'missed' ? ' is-missed' : ''}`;
+    status.textContent = record.status === 'received' ? 'Mark received' : record.status === 'missed' ? 'MISSED' : 'Mark missing';
+    copy.append(title, status);
+    if (record.status === 'received' && record.mark !== null && record.outOf !== null) {
+      const mark = document.createElement('small');
+      mark.textContent = `Mark: ${record.mark} / ${record.outOf}`;
+      copy.append(mark);
+    }
+    const meta = document.createElement('small');
+    meta.textContent = `${record.lecturer} · ${new Date(record.createdAt).toLocaleString()}`;
+    copy.append(meta);
+    item.append(copy);
+    assessmentRecordList.append(item);
+  });
+}
+
+function loadLecturerAssessmentRecords() {
+  try {
+    lecturerAssessmentRecords = readLecturerAssessmentRecords();
+    lecturerAssessmentRecordsLoadError = false;
+    assessmentRecordError.hidden = true;
+  } catch (error) {
+    lecturerAssessmentRecordsLoadError = true;
+    assessmentRecordError.hidden = false;
+    console.error('Could not load lecturer assessment records.', error);
+  }
+  assessmentRecordForm.querySelectorAll('input, select, button').forEach((control) => {
+    control.disabled = lecturerAssessmentRecordsLoadError;
+  });
+  renderLecturerAssessmentRecords();
+  return !lecturerAssessmentRecordsLoadError;
+}
+
+function updateAssessmentMarkFields() {
+  const isReceived = recordAssessmentStatusInput.value === 'received';
+  recordMarkInput.required = isReceived;
+  recordOutOfInput.required = isReceived;
+  recordMarkInput.disabled = !isReceived;
+  recordOutOfInput.disabled = !isReceived;
+}
+
+recordAssessmentStatusInput.addEventListener('change', updateAssessmentMarkFields);
+updateAssessmentMarkFields();
+loadLecturerAssessmentRecords();
+
+assessmentRecordForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  if (!loadLecturerAssessmentRecords()) return;
+  const status = recordAssessmentStatusInput.value;
+  const mark = status === 'received' ? Number(recordMarkInput.value) : null;
+  const outOf = status === 'received' ? Number(recordOutOfInput.value) : null;
+  if (status === 'received' && (!Number.isFinite(mark) || !Number.isFinite(outOf) || outOf <= 0 || mark < 0 || mark > outOf)) {
+    recordMarkInput.setCustomValidity(mark > outOf ? 'Mark cannot be greater than the total.' : '');
+    recordOutOfInput.setCustomValidity(outOf <= 0 ? 'Enter a total greater than zero.' : '');
+    assessmentRecordForm.reportValidity();
+    recordMarkInput.setCustomValidity('');
+    recordOutOfInput.setCustomValidity('');
+    return;
+  }
+  const record = {
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    studentId: document.getElementById('record-student-id').value.trim().toLocaleUpperCase(),
+    lecturer: document.getElementById('record-lecturer').value.trim(),
+    year: Number(document.getElementById('record-year').value),
+    semester: Number(document.getElementById('record-semester').value),
+    unit: document.getElementById('record-unit').value,
+    assessmentType: document.getElementById('record-assessment-type').value,
+    title: document.getElementById('record-assessment-title').value.trim(),
+    status,
+    mark,
+    outOf,
+    createdAt: new Date().toISOString()
+  };
+  lecturerAssessmentRecords.push(record);
+  try {
+    window.localStorage.setItem(assessmentRecordsStorageKey, JSON.stringify(lecturerAssessmentRecords));
+  } catch (error) {
+    lecturerAssessmentRecords.pop();
+    console.error('Could not save lecturer assessment record.', error);
+    showToast('Unable to save this assessment record in this browser.');
+    return;
+  }
+  assessmentRecordForm.reset();
+  updateAssessmentMarkFields();
+  renderLecturerAssessmentRecords();
+  showToast('Lecturer assessment record uploaded.');
+});
 
 loadStudentFlags();
 flagStudentIdInput.addEventListener('input', renderStudentProfileLookup);
@@ -559,6 +725,13 @@ studentFlagForm.addEventListener('submit', (event) => {
   event.preventDefault();
   if (!loadStudentFlags()) return;
   renderStudentProfileLookup();
+  const assessmentStatus = flagAssessmentStatusInput.value;
+  const mark = assessmentStatus === 'received' ? Number(flagAssessmentMarkInput.value) : null;
+  const outOf = assessmentStatus === 'received' ? Number(flagAssessmentOutOfInput.value) : null;
+  if (assessmentStatus === 'received' && (!Number.isFinite(mark) || !Number.isFinite(outOf) || outOf <= 0 || mark < 0 || mark > outOf)) {
+    showToast('Enter a valid mark and total for this lecturer follow-up.');
+    return;
+  }
   const flag = {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     studentId: flagStudentIdInput.value.trim().toLocaleUpperCase(),
@@ -569,6 +742,10 @@ studentFlagForm.addEventListener('submit', (event) => {
     year: document.getElementById('flag-year').value,
     unit: document.getElementById('flag-unit').value.trim(),
     reason: document.getElementById('flag-reason').value,
+    assessmentType: flagAssessmentTypeInput.value,
+    assessmentStatus,
+    mark,
+    outOf,
     details: document.getElementById('flag-details').value.trim(),
     createdAt: new Date().toISOString(),
     read: false

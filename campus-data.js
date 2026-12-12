@@ -2,6 +2,7 @@ window.SomalinkCampus = {
   scheduleStorageKey: 'somalink-class-schedule-v1',
   studentFlagsStorageKey: 'somalink-student-flags-v1',
   studentProfileStorageKey: 'somalink-student-profile-v1',
+  assessmentRecordsStorageKey: 'somalink-assessment-records-v1',
   venueGroups: [
     {
       category: 'blocks',

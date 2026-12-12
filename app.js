@@ -7,6 +7,7 @@ const campusData = window.SomalinkCampus;
 const scheduleStorageKey = campusData.scheduleStorageKey;
 const studentFlagsStorageKey = campusData.studentFlagsStorageKey;
 const studentProfileStorageKey = campusData.studentProfileStorageKey;
+const assessmentRecordsStorageKey = campusData.assessmentRecordsStorageKey;
 let toastTimer;
 
 function showToast(message) {
@@ -46,7 +47,6 @@ function saveClassSchedule() {
 }
 
 function activateView(name) {
-  if (name !== 'profile') lockAssessmentTracker();
   tabButtons.forEach((button) => {
     const active = button.dataset.view === name;
     button.classList.toggle('is-active', active);
@@ -439,13 +439,20 @@ function renderStudentFlags() {
     const copy = document.createElement('div');
     copy.className = 'assessment-record-copy';
     const title = document.createElement('strong');
-    title.textContent = `${flag.reason}${flag.unit ? ` · ${flag.unit}` : ''}`;
+    title.textContent = `${flag.reason}${flag.unit ? ` · ${flag.unit}` : ''}${flag.assessmentType ? ` · ${flag.assessmentType}` : ''}`;
     const status = document.createElement('span');
     status.className = 'assessment-record-status';
     status.textContent = flag.read ? 'Reviewed' : 'New';
     const details = document.createElement('span');
     details.className = 'student-flag-message';
     details.textContent = flag.details;
+    if (flag.assessmentStatus === 'awaiting') {
+      details.textContent += ' Lecturer status: mark missing.';
+    } else if (flag.assessmentStatus === 'missed') {
+      details.textContent += ' Lecturer status: missed assessment.';
+    } else if (flag.assessmentStatus === 'received' && Number.isFinite(flag.mark) && Number.isFinite(flag.outOf)) {
+      details.textContent += ` Lecturer-recorded mark: ${flag.mark} / ${flag.outOf}.`;
+    }
     const meta = document.createElement('small');
     meta.textContent = `${flag.lecturer} · ${flag.course}, Year ${flag.year} · ${new Date(flag.createdAt).toLocaleString()}`;
     copy.append(title, status, details, meta);
@@ -461,6 +468,128 @@ function renderStudentFlags() {
     studentFlagList.append(item);
   });
 }
+
+const assessmentJourney = document.getElementById('assessment-journey');
+const assessmentJourneyHint = document.getElementById('assessment-journey-hint');
+const assessmentJourneyError = document.getElementById('assessment-journey-error');
+const journeyUnits = ['MATH111', 'MATH112', 'COMP111', 'COMP112', 'SHUM111', 'STAT111', 'PHY111', 'PHY PRAC'];
+
+function readLecturerAssessmentRecords() {
+  const stored = window.localStorage.getItem(assessmentRecordsStorageKey);
+  if (!stored) return [];
+  const records = JSON.parse(stored);
+  const validRecord = (record) => record
+    && typeof record.id === 'string'
+    && typeof record.studentId === 'string'
+    && [1, 2, 3, 4].includes(Number(record.year))
+    && (record.semester === undefined || [1, 2].includes(Number(record.semester)))
+    && journeyUnits.includes(record.unit)
+    && ['CAT', 'Exam'].includes(record.assessmentType)
+    && typeof record.title === 'string'
+    && ['received', 'awaiting', 'missed'].includes(record.status)
+    && (record.mark === null || Number.isFinite(record.mark))
+    && (record.outOf === null || Number.isFinite(record.outOf))
+    && typeof record.lecturer === 'string'
+    && typeof record.createdAt === 'string'
+    && !Number.isNaN(Date.parse(record.createdAt));
+  if (!Array.isArray(records) || !records.every(validRecord)) {
+    throw new TypeError('Saved lecturer assessment records have an unexpected format.');
+  }
+  return records;
+}
+
+function renderAssessmentJourney() {
+  assessmentJourney.replaceChildren();
+  assessmentJourneyError.hidden = true;
+  const studentId = studentIdInput.value.trim().toLocaleUpperCase();
+  assessmentJourneyHint.hidden = Boolean(studentId);
+  if (!studentId) return;
+
+  let records;
+  try {
+    records = readLecturerAssessmentRecords()
+      .filter((record) => record.studentId.trim().toLocaleUpperCase() === studentId);
+  } catch (error) {
+    console.error('Could not load lecturer assessment records.', error);
+    assessmentJourneyError.hidden = false;
+    return;
+  }
+
+  const statusLabels = {
+    received: 'Mark received',
+    awaiting: 'Mark missing',
+    missed: 'MISSED'
+  };
+  for (let year = 1; year <= 4; year += 1) {
+    const yearSection = document.createElement('section');
+    yearSection.className = 'assessment-year';
+    const heading = document.createElement('h3');
+    heading.textContent = `Year ${year}`;
+    yearSection.append(heading);
+    const semesters = [
+      { value: 1, title: 'Semester 1' },
+      { value: 2, title: 'Semester 2' }
+    ];
+    if (records.some((record) => Number(record.year) === year && record.semester === undefined)) {
+      semesters.push({ value: null, title: 'Semester not recorded' });
+    }
+    semesters.forEach((semester) => {
+      const semesterSection = document.createElement('section');
+      semesterSection.className = 'assessment-semester';
+      const semesterHeading = document.createElement('h4');
+      semesterHeading.textContent = semester.title;
+      semesterSection.append(semesterHeading);
+      const unitGrid = document.createElement('div');
+      unitGrid.className = 'assessment-unit-grid';
+      journeyUnits.forEach((unit) => {
+        const unitCard = document.createElement('article');
+        unitCard.className = 'assessment-unit-card';
+        const unitHeading = document.createElement('h5');
+        unitHeading.textContent = unit;
+        unitCard.append(unitHeading);
+        const unitRecords = records
+          .filter((record) => Number(record.year) === year
+            && record.unit === unit
+            && (semester.value === null
+              ? record.semester === undefined
+              : Number(record.semester) === semester.value))
+          .sort((first, second) => second.createdAt.localeCompare(first.createdAt));
+        if (unitRecords.length === 0) {
+          const empty = document.createElement('p');
+          empty.className = 'assessment-unit-empty';
+          empty.textContent = 'No lecturer records yet.';
+          unitCard.append(empty);
+        }
+        unitRecords.forEach((record) => {
+          const entry = document.createElement('div');
+          entry.className = `assessment-journey-record${record.status === 'missed' ? ' is-missed' : ''}`;
+          const name = document.createElement('strong');
+          name.textContent = `${record.assessmentType} · ${record.title}`;
+          const status = document.createElement('span');
+          status.className = `assessment-record-status${record.status === 'received' ? ' is-received' : record.status === 'missed' ? ' is-missed' : ''}`;
+          status.textContent = statusLabels[record.status];
+          entry.append(name, status);
+          if (record.status === 'received' && record.mark !== null && record.outOf !== null) {
+            const mark = document.createElement('small');
+            mark.textContent = `Mark: ${record.mark} / ${record.outOf}`;
+            entry.append(mark);
+          }
+          const lecturer = document.createElement('small');
+          lecturer.textContent = `${record.lecturer} · ${new Date(record.createdAt).toLocaleDateString()}`;
+          entry.append(lecturer);
+          unitCard.append(entry);
+        });
+        unitGrid.append(unitCard);
+      });
+      semesterSection.append(unitGrid);
+      yearSection.append(semesterSection);
+    });
+    assessmentJourney.append(yearSection);
+  }
+}
+
+renderAssessmentJourney();
+studentIdInput.addEventListener('input', renderAssessmentJourney);
 
 studentFlagList.addEventListener('click', (event) => {
   const button = event.target.closest('[data-acknowledge-flag]');
@@ -511,6 +640,7 @@ window.addEventListener('storage', (event) => {
 
 window.addEventListener('storage', (event) => {
   if (event.key === studentFlagsStorageKey) renderStudentFlags();
+  if (event.key === assessmentRecordsStorageKey) renderAssessmentJourney();
   if (event.key === studentProfileStorageKey) {
     try {
       studentPictureInput.value = '';
@@ -522,6 +652,7 @@ window.addEventListener('storage', (event) => {
       showToast('Updated student profile could not be loaded.');
     }
     renderStudentFlags();
+    renderAssessmentJourney();
   }
 });
 
@@ -657,6 +788,8 @@ document.getElementById('profile-form').addEventListener('submit', async (event)
   applyStudentProfile(profile);
   renderNotifications();
   renderStudentFlags();
+  renderAssessmentJourney();
+  renderAssessmentJourney();
   showToast('Student profile saved. Lecturers can identify you by student number.');
 });
 
@@ -665,350 +798,5 @@ document.getElementById('notification-preferences-form').addEventListener('submi
   showToast('Notification preferences saved.');
 });
 
-const assessmentStorageKey = 'somalink-assessment-vault-v1';
 const settingsTabs = document.querySelectorAll('[data-settings-target]');
 const settingsPanels = document.querySelectorAll('[data-settings-panel]');
-const pinSetup = document.getElementById('pin-setup');
-const pinUnlock = document.getElementById('pin-unlock');
-const assessmentTracker = document.getElementById('assessment-tracker');
-const pinSetupForm = document.getElementById('pin-setup-form');
-const pinSetupError = document.getElementById('pin-setup-error');
-const currentPinField = document.getElementById('current-pin-field');
-const currentPinInput = document.getElementById('current-pin');
-const newPinInput = document.getElementById('new-pin');
-const confirmPinInput = document.getElementById('confirm-pin');
-const pinUnlockForm = document.getElementById('pin-unlock-form');
-const unlockPinInput = document.getElementById('unlock-pin');
-const pinUnlockError = document.getElementById('pin-unlock-error');
-const assessmentForm = document.getElementById('assessment-form');
-const assessmentStatus = document.getElementById('assessment-status');
-const assessmentMarkFields = document.getElementById('assessment-mark-fields');
-const assessmentMarkInput = document.getElementById('assessment-mark');
-const assessmentOutOfInput = document.getElementById('assessment-out-of');
-const assessmentList = document.getElementById('assessment-list');
-const assessmentCount = document.getElementById('assessment-count');
-const assessmentStorageError = document.getElementById('assessment-storage-error');
-let changingAssessmentPin = false;
-let assessmentVault;
-let assessmentVaultHasError = false;
-
-function readAssessmentVault() {
-  const stored = window.localStorage.getItem(assessmentStorageKey);
-  if (!stored) return { version: 1, salt: '', pinHash: '', assessments: [] };
-  const data = JSON.parse(stored);
-  const validRecord = (record) => record
-    && typeof record.id === 'string'
-    && typeof record.unit === 'string'
-    && typeof record.assessmentType === 'string'
-    && typeof record.title === 'string'
-    && ['awaiting', 'received', 'missed'].includes(record.status)
-    && typeof record.createdAt === 'string'
-    && (record.mark === null || Number.isFinite(record.mark))
-    && (record.outOf === null || Number.isFinite(record.outOf));
-  if (!data || data.version !== 1 || typeof data.salt !== 'string' || typeof data.pinHash !== 'string'
-    || !Array.isArray(data.assessments) || !data.assessments.every(validRecord)
-    || Boolean(data.salt) !== Boolean(data.pinHash)) {
-    throw new TypeError('Saved assessment data has an unexpected format.');
-  }
-  return data;
-}
-
-try {
-  assessmentVault = readAssessmentVault();
-} catch (error) {
-  assessmentVaultHasError = true;
-  console.error('Could not load Somalink assessment records.', error);
-  assessmentStorageError.hidden = false;
-}
-
-function saveAssessmentVault() {
-  try {
-    window.localStorage.setItem(assessmentStorageKey, JSON.stringify(assessmentVault));
-    return true;
-  } catch (error) {
-    console.error('Could not save Somalink assessment records.', error);
-    showToast('Unable to save assessment records in this browser.');
-    return false;
-  }
-}
-
-function toHex(bytes) {
-  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
-}
-
-function fromHex(value) {
-  return new Uint8Array(value.match(/.{2}/g).map((byte) => parseInt(byte, 16)));
-}
-
-async function hashAssessmentPin(pin, salt) {
-  if (!window.crypto || !window.crypto.subtle) {
-    throw new Error('Secure browser cryptography is unavailable.');
-  }
-  const keyMaterial = await window.crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(pin),
-    'PBKDF2',
-    false,
-    ['deriveBits']
-  );
-  const result = await window.crypto.subtle.deriveBits({
-    name: 'PBKDF2',
-    salt: fromHex(salt),
-    iterations: 120000,
-    hash: 'SHA-256'
-  }, keyMaterial, 256);
-  return toHex(new Uint8Array(result));
-}
-
-async function matchesAssessmentPin(pin) {
-  return await hashAssessmentPin(pin, assessmentVault.salt) === assessmentVault.pinHash;
-}
-
-function hasAssessmentPin() {
-  return Boolean(assessmentVault && assessmentVault.pinHash);
-}
-
-function showPinEntry() {
-  const hasSavedPin = hasAssessmentPin();
-  pinSetup.hidden = assessmentVaultHasError || hasSavedPin;
-  pinUnlock.hidden = assessmentVaultHasError || !hasSavedPin;
-  assessmentTracker.hidden = true;
-  if (assessmentVaultHasError) return;
-  changingAssessmentPin = false;
-  currentPinField.hidden = true;
-  currentPinInput.required = false;
-  pinSetup.querySelector('h3').textContent = 'Create your 4-digit PIN';
-  pinSetupError.hidden = true;
-  pinUnlockError.hidden = true;
-}
-
-function lockAssessmentTracker() {
-  if (!assessmentTracker) return;
-  assessmentTracker.hidden = true;
-  assessmentList.replaceChildren();
-  assessmentCount.textContent = 'Locked';
-  pinSetupForm.reset();
-  pinUnlockForm.reset();
-  showPinEntry();
-}
-
-function activateSettings(target) {
-  if (target !== 'privacy') lockAssessmentTracker();
-  settingsTabs.forEach((button) => {
-    const active = button.dataset.settingsTarget === target;
-    button.classList.toggle('is-active', active);
-    button.setAttribute('aria-selected', String(active));
-    button.tabIndex = active ? 0 : -1;
-  });
-  settingsPanels.forEach((panel) => {
-    panel.hidden = panel.dataset.settingsPanel !== target;
-  });
-  if (target === 'privacy') showPinEntry();
-}
-
-settingsTabs.forEach((button) => {
-  button.addEventListener('click', () => {
-    activateSettings(button.dataset.settingsTarget);
-  });
-  button.addEventListener('keydown', (event) => {
-    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-    event.preventDefault();
-    const tabs = Array.from(settingsTabs);
-    const currentIndex = tabs.indexOf(button);
-    const nextIndex = event.key === 'Home'
-      ? 0
-      : event.key === 'End'
-        ? tabs.length - 1
-        : (currentIndex + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length;
-    tabs[nextIndex].focus();
-    activateSettings(tabs[nextIndex].dataset.settingsTarget);
-  });
-});
-
-pinSetupForm.addEventListener('submit', async (event) => {
-  event.preventDefault();
-  pinSetupError.hidden = true;
-  const newPin = newPinInput.value;
-  if (!/^\d{4}$/.test(newPin)) {
-    pinSetupError.textContent = 'Enter exactly four digits.';
-    pinSetupError.hidden = false;
-    return;
-  }
-  if (newPin !== confirmPinInput.value) {
-    pinSetupError.textContent = 'The PINs do not match.';
-    pinSetupError.hidden = false;
-    confirmPinInput.focus();
-    return;
-  }
-
-  try {
-    if (changingAssessmentPin && !await matchesAssessmentPin(currentPinInput.value)) {
-      pinSetupError.textContent = 'Your current PIN is incorrect.';
-      pinSetupError.hidden = false;
-      currentPinInput.focus();
-      return;
-    }
-    const randomSalt = new Uint8Array(16);
-    window.crypto.getRandomValues(randomSalt);
-    const salt = toHex(randomSalt);
-    const pinHash = await hashAssessmentPin(newPin, salt);
-    const previousVault = assessmentVault;
-    assessmentVault = {
-      version: 1,
-      salt,
-      pinHash,
-      assessments: assessmentVault.assessments
-    };
-    if (!saveAssessmentVault()) {
-      assessmentVault = previousVault;
-      return;
-    }
-    changingAssessmentPin = false;
-    pinSetup.hidden = true;
-    pinUnlock.hidden = true;
-    assessmentTracker.hidden = false;
-    pinSetupForm.reset();
-    renderAssessmentRecords();
-    showToast('Assessment PIN saved.');
-  } catch (error) {
-    console.error('Could not set the assessment PIN.', error);
-    pinSetupError.textContent = 'Secure PIN setup failed. Use Somalink on localhost or HTTPS and try again.';
-    pinSetupError.hidden = false;
-  }
-});
-
-pinUnlockForm.addEventListener('submit', async (event) => {
-  event.preventDefault();
-  pinUnlockError.hidden = true;
-  try {
-    if (!await matchesAssessmentPin(unlockPinInput.value)) {
-      pinUnlockError.textContent = 'That PIN is incorrect. Try again.';
-      pinUnlockError.hidden = false;
-      unlockPinInput.value = '';
-      unlockPinInput.focus();
-      return;
-    }
-    pinUnlock.hidden = true;
-    assessmentTracker.hidden = false;
-    pinUnlockForm.reset();
-    renderAssessmentRecords();
-  } catch (error) {
-    console.error('Could not verify the assessment PIN.', error);
-    pinUnlockError.textContent = 'PIN verification failed. Reload the page and try again.';
-    pinUnlockError.hidden = false;
-  }
-});
-
-document.getElementById('change-assessment-pin').addEventListener('click', () => {
-  changingAssessmentPin = true;
-  assessmentTracker.hidden = true;
-  pinSetup.hidden = false;
-  pinUnlock.hidden = true;
-  currentPinField.hidden = false;
-  currentPinInput.required = true;
-  pinSetup.querySelector('h3').textContent = 'Change your 4-digit PIN';
-  pinSetupError.hidden = true;
-  pinSetupForm.reset();
-  currentPinInput.focus();
-});
-
-document.getElementById('lock-assessment-tracker').addEventListener('click', lockAssessmentTracker);
-
-function updateMarkFields() {
-  const markRequired = assessmentStatus.value === 'received';
-  assessmentMarkFields.hidden = !markRequired;
-  assessmentMarkInput.disabled = !markRequired;
-  assessmentOutOfInput.disabled = !markRequired;
-  assessmentMarkInput.required = markRequired;
-  assessmentOutOfInput.required = markRequired;
-}
-
-assessmentStatus.addEventListener('change', updateMarkFields);
-updateMarkFields();
-
-function renderAssessmentRecords() {
-  const records = [...assessmentVault.assessments].sort((first, second) => second.createdAt.localeCompare(first.createdAt));
-  assessmentCount.textContent = `${records.length} ${records.length === 1 ? 'record' : 'records'}`;
-  assessmentList.replaceChildren();
-  if (records.length === 0) {
-    const empty = document.createElement('p');
-    empty.className = 'assessment-empty';
-    empty.textContent = 'No CAT or exam records yet. Add one above to keep track of marks and follow-ups.';
-    assessmentList.append(empty);
-    return;
-  }
-
-  const statusLabels = {
-    received: 'Mark received',
-    awaiting: 'Waiting for mark',
-    missed: 'Did not sit'
-  };
-  records.forEach((record) => {
-    const item = document.createElement('article');
-    item.className = 'assessment-record';
-    const copy = document.createElement('div');
-    copy.className = 'assessment-record-copy';
-    const title = document.createElement('strong');
-    title.textContent = `${record.unit} · ${record.assessmentType}: ${record.title}`;
-    const status = document.createElement('span');
-    status.className = `assessment-record-status${record.status === 'received' ? ' is-received' : record.status === 'missed' ? ' is-missed' : ''}`;
-    status.textContent = statusLabels[record.status];
-    copy.append(title, status);
-    if (record.status === 'received') {
-      const mark = document.createElement('small');
-      mark.textContent = `Mark: ${record.mark} / ${record.outOf}`;
-      copy.append(mark);
-    }
-    const remove = document.createElement('button');
-    remove.className = 'assessment-delete';
-    remove.type = 'button';
-    remove.textContent = 'Remove';
-    remove.setAttribute('aria-label', `Remove ${record.unit} ${record.assessmentType} record`);
-    remove.addEventListener('click', () => {
-      const previousAssessments = assessmentVault.assessments;
-      assessmentVault.assessments = assessmentVault.assessments.filter((entry) => entry.id !== record.id);
-      if (!saveAssessmentVault()) {
-        assessmentVault.assessments = previousAssessments;
-        return;
-      }
-      renderAssessmentRecords();
-    });
-    item.append(copy, remove);
-    assessmentList.append(item);
-  });
-}
-
-assessmentForm.addEventListener('submit', (event) => {
-  event.preventDefault();
-  const status = assessmentStatus.value;
-  const mark = status === 'received' ? Number(assessmentMarkInput.value) : null;
-  const outOf = status === 'received' ? Number(assessmentOutOfInput.value) : null;
-  if (status === 'received' && (!Number.isFinite(mark) || !Number.isFinite(outOf) || outOf <= 0 || mark < 0 || mark > outOf)) {
-    assessmentMarkInput.setCustomValidity(mark > outOf ? 'Mark cannot be greater than the total.' : '');
-    assessmentOutOfInput.setCustomValidity(outOf <= 0 ? 'Enter a total greater than zero.' : '');
-    assessmentForm.reportValidity();
-    assessmentMarkInput.setCustomValidity('');
-    assessmentOutOfInput.setCustomValidity('');
-    return;
-  }
-  assessmentVault.assessments.push({
-    id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
-    unit: document.getElementById('assessment-unit').value.trim(),
-    assessmentType: document.getElementById('assessment-type').value,
-    title: document.getElementById('assessment-title').value.trim(),
-    status,
-    mark,
-    outOf,
-    createdAt: new Date().toISOString()
-  });
-  if (!saveAssessmentVault()) {
-    assessmentVault.assessments.pop();
-    return;
-  }
-  assessmentForm.reset();
-  updateMarkFields();
-  renderAssessmentRecords();
-  showToast('Assessment record saved.');
-});
-
-showPinEntry();

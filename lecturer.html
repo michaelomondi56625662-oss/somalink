@@ -92,12 +92,53 @@
                 <div><label for="flag-unit">Unit (optional)</label><input id="flag-unit" type="text" maxlength="80" placeholder="e.g. COMP 112"></div>
                 <div><label for="flag-reason">Reason</label><select id="flag-reason" required><option>Low marks</option><option>Class absenteeism</option><option>Missing mark</option><option>Missed CAT or exam</option><option>Outstanding coursework</option><option>Academic support needed</option><option>Other</option></select></div>
               </div>
+              <div class="form-grid">
+                <div><label for="flag-assessment-type">Assessment type (optional)</label><select id="flag-assessment-type"><option value="">Not assessment-specific</option><option>CAT</option><option>Exam</option></select></div>
+                <div><label for="flag-assessment-status">Assessment status</label><select id="flag-assessment-status"><option value="">General follow-up</option><option value="awaiting">Mark missing</option><option value="received">Mark received</option><option value="missed">Missed assessment</option></select></div>
+              </div>
+              <div class="form-grid">
+                <div><label for="flag-assessment-mark">Mark (if received)</label><input id="flag-assessment-mark" type="number" min="0" step="0.01"></div>
+                <div><label for="flag-assessment-out-of">Out of</label><input id="flag-assessment-out-of" type="number" min="0.01" step="0.01"></div>
+              </div>
               <label for="flag-details">Message for the student</label>
               <textarea id="flag-details" maxlength="240" placeholder="Explain what they should check or do next." required></textarea>
               <button class="button button-primary" type="submit">Send follow-up</button>
             </form>
             <div class="assessment-list-heading"><h3>Recent follow-ups</h3><span id="lecturer-flag-count">0 alerts</span></div>
             <div id="lecturer-flag-list" class="assessment-list"></div>
+          </section>
+
+          <section class="lecturer-bookings student-followup-panel" aria-labelledby="assessment-upload-heading">
+            <div class="section-heading">
+              <div><span class="section-kicker">ASSESSMENT RECORDS</span><h2 id="assessment-upload-heading">Upload CAT or exam result</h2><p>Lecturer-entered records appear read-only in the student’s Privacy tab.</p></div>
+            </div>
+            <p class="lecturer-notice"><strong>Prototype privacy note.</strong> Records are stored in this browser only. The lecturer workspace is not authenticated; use demo data only.</p>
+            <p id="assessment-record-error" class="form-error" role="alert" hidden>Saved assessment records could not be loaded. Uploading is disabled to avoid overwriting them.</p>
+            <form id="assessment-record-form" class="flag-form">
+              <div class="form-grid">
+                <div><label for="record-student-id">Student number</label><input id="record-student-id" type="text" maxlength="40" autocomplete="off" required></div>
+                <div><label for="record-lecturer">Lecturer name</label><input id="record-lecturer" type="text" maxlength="80" required></div>
+              </div>
+              <div class="form-grid">
+                <div><label for="record-year">Academic year</label><select id="record-year" required><option value="1">Year 1</option><option value="2">Year 2</option><option value="3">Year 3</option><option value="4">Year 4</option></select></div>
+                <div><label for="record-semester">Semester</label><select id="record-semester" required><option value="1">Semester 1</option><option value="2">Semester 2</option></select></div>
+              </div>
+              <div class="form-grid">
+                <div><label for="record-unit">Unit</label><select id="record-unit" required><option>MATH111</option><option>MATH112</option><option>COMP111</option><option>COMP112</option><option>SHUM111</option><option>STAT111</option><option>PHY111</option><option>PHY PRAC</option></select></div>
+                <div><label for="record-assessment-type">Assessment type</label><select id="record-assessment-type" required><option>CAT</option><option>Exam</option></select></div>
+              </div>
+              <div class="form-grid">
+                <div><label for="record-assessment-title">Assessment name</label><input id="record-assessment-title" type="text" maxlength="80" placeholder="e.g. CAT 1 or End-semester exam" required></div>
+                <div><label for="record-assessment-status">Result</label><select id="record-assessment-status" required><option value="received">Mark received</option><option value="awaiting">Mark missing</option><option value="missed">Missed assessment</option></select></div>
+              </div>
+              <div class="form-grid">
+                <div><label for="record-mark">Mark</label><input id="record-mark" type="number" min="0" step="0.01"></div>
+                <div><label for="record-out-of">Out of</label><input id="record-out-of" type="number" min="0.01" step="0.01"></div>
+              </div>
+              <button class="button button-primary" type="submit">Upload assessment record</button>
+            </form>
+            <div class="assessment-list-heading"><h3>Recently uploaded</h3><span id="assessment-record-count">0 records</span></div>
+            <div id="assessment-record-list" class="assessment-list"></div>
           </section>
 
           <section class="venue-directory lecturer-venue-directory" aria-labelledby="venue-heading">

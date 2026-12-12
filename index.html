@@ -104,6 +104,87 @@
             </article>
           </div>
 
+          <section class="ad-showcase" aria-labelledby="ads-heading">
+            <div class="section-heading ad-section-heading">
+              <div><span class="section-kicker">CAMPUS MARKETPLACE · AD PREVIEWS</span><h2 id="ads-heading">Offers for student life</h2></div>
+              <span class="ad-preview-note">Sponsored examples · preview</span>
+            </div>
+            <div class="ad-grid">
+              <article class="ad-card">
+                <div class="ad-creative ad-study-creative" aria-hidden="true">
+                  <span class="ad-brand">UNISERVE</span><span class="ad-creative-symbol">✦</span>
+                  <span class="ad-creative-line">YOUR NEXT CHAPTER</span>
+                </div>
+                <div class="ad-card-copy">
+                  <div class="ad-meta"><span>STUDY ABROAD</span><span class="ad-sponsored">SPONSORED</span></div>
+                  <h3>Make studying abroad feel closer.</h3>
+                  <p>Explore guidance for your international study journey.</p>
+                  <span class="ad-cta">Explore options <span aria-hidden="true">→</span></span>
+                </div>
+              </article>
+              <article class="ad-card">
+                <div class="ad-creative ad-safaricom-creative" aria-hidden="true">
+                  <span class="ad-brand">safaricom</span><span class="ad-creative-symbol">◉</span>
+                  <span class="ad-creative-line">STAY CONNECTED</span>
+                </div>
+                <div class="ad-card-copy">
+                  <div class="ad-meta"><span>DATA BUNDLES</span><span class="ad-sponsored">SPONSORED</span></div>
+                  <h3>More room for your next big idea.</h3>
+                  <p>Browse data bundle options for class, research and downtime.</p>
+                  <span class="ad-cta">See bundle options <span aria-hidden="true">→</span></span>
+                </div>
+              </article>
+              <article class="ad-card">
+                <div class="ad-creative ad-airtel-creative" aria-hidden="true">
+                  <span class="ad-brand">airtel</span><span class="ad-creative-symbol">⌁</span>
+                  <span class="ad-creative-line">SMART WIFI CONNECT</span>
+                </div>
+                <div class="ad-card-copy">
+                  <div class="ad-meta"><span>HOME INTERNET</span><span class="ad-sponsored">SPONSORED</span></div>
+                  <h3>Bring your study space online.</h3>
+                  <p>Discover Airtel Smart WiFi Connect for home and shared spaces.</p>
+                  <span class="ad-cta">Discover Smart WiFi <span aria-hidden="true">→</span></span>
+                </div>
+              </article>
+              <article class="ad-card">
+                <div class="ad-creative ad-electronics-creative" aria-hidden="true">
+                  <span class="ad-brand">CAMPUS TECH</span><span class="ad-creative-symbol">▰</span>
+                  <span class="ad-creative-line">POWER YOUR PROJECTS</span>
+                </div>
+                <div class="ad-card-copy">
+                  <div class="ad-meta"><span>LAPTOPS &amp; ELECTRONICS</span><span class="ad-sponsored">SPONSORED</span></div>
+                  <h3>Find your next study sidekick.</h3>
+                  <p>Compare student-ready laptops, accessories and electronics.</p>
+                  <span class="ad-cta">Browse tech picks <span aria-hidden="true">→</span></span>
+                </div>
+              </article>
+              <article class="ad-card">
+                <div class="ad-creative ad-eldohub-creative" aria-hidden="true">
+                  <span class="ad-brand">ELDO HUB</span><span class="ad-creative-symbol">&lt;/&gt;</span>
+                  <span class="ad-creative-line">LEARN BY BUILDING</span>
+                </div>
+                <div class="ad-card-copy">
+                  <div class="ad-meta"><span>TECH BOOTCAMPS</span><span class="ad-sponsored">SPONSORED</span></div>
+                  <h3>Turn curiosity into something real.</h3>
+                  <p>Find hands-on bootcamps and practical tech learning.</p>
+                  <span class="ad-cta">Explore bootcamps <span aria-hidden="true">→</span></span>
+                </div>
+              </article>
+              <article class="ad-card">
+                <div class="ad-creative ad-computer-creative" aria-hidden="true">
+                  <span class="ad-brand">STUDENT COMPUTERS</span><span class="ad-creative-symbol">⌘</span>
+                  <span class="ad-creative-line">READY FOR CLASS</span>
+                </div>
+                <div class="ad-card-copy">
+                  <div class="ad-meta"><span>COMPUTER PACKAGES</span><span class="ad-sponsored">SPONSORED</span></div>
+                  <h3>Get set for the semester.</h3>
+                  <p>See sample computer packages, essentials and add-ons.</p>
+                  <span class="ad-cta">View package ideas <span aria-hidden="true">→</span></span>
+                </div>
+              </article>
+            </div>
+          </section>
+
           <div class="home-grid">
             <section class="today-panel">
               <div class="section-heading compact"><div><span class="section-kicker">YOUR DAY</span><h2>Today’s schedule</h2></div><button class="calendar-button" type="button" aria-label="Open calendar">▦</button></div>
@@ -279,50 +360,11 @@
               </div>
             </section>
             <section class="settings-panel" id="settings-panel-privacy" role="tabpanel" aria-labelledby="settings-tab-privacy" data-settings-panel="privacy" hidden>
-              <div class="settings-header"><div><h2>Assessment privacy</h2><p>Keep your CAT and exam follow-ups behind a PIN.</p></div></div>
-              <p class="privacy-notice">This prototype stores your PIN verifier and assessment notes in this browser only. The PIN is a screen lock, not university-grade security; these are student-entered records, not official marks.</p>
-              <p id="assessment-storage-error" class="form-error" role="alert" hidden>Saved assessment records could not be read. They have not been changed.</p>
-              <div id="pin-setup" class="pin-card" hidden>
-                <h3 id="pin-setup-title">Create your 4-digit PIN</h3>
-                <form id="pin-setup-form" class="privacy-form">
-                  <div id="current-pin-field" hidden><label for="current-pin">Current PIN</label><input id="current-pin" type="password" inputmode="numeric" autocomplete="current-password" pattern="[0-9]{4}" maxlength="4"></div>
-                  <div><label for="new-pin">New 4-digit PIN</label><input id="new-pin" type="password" inputmode="numeric" autocomplete="new-password" pattern="[0-9]{4}" maxlength="4" required></div>
-                  <div><label for="confirm-pin">Confirm PIN</label><input id="confirm-pin" type="password" inputmode="numeric" autocomplete="new-password" pattern="[0-9]{4}" maxlength="4" required></div>
-                  <p id="pin-setup-error" class="form-error" role="alert" hidden></p>
-                  <button class="button button-primary" type="submit">Save PIN</button>
-                </form>
-              </div>
-              <div id="pin-unlock" class="pin-card" hidden>
-                <h3>Unlock assessment tracker</h3>
-                <form id="pin-unlock-form" class="privacy-form">
-                  <div><label for="unlock-pin">4-digit PIN</label><input id="unlock-pin" type="password" inputmode="numeric" autocomplete="current-password" pattern="[0-9]{4}" maxlength="4" required></div>
-                  <p id="pin-unlock-error" class="form-error" role="alert" hidden></p>
-                  <button class="button button-primary" type="submit">Unlock</button>
-                </form>
-              </div>
-              <div id="assessment-tracker" hidden>
-                <div class="tracker-heading">
-                  <div><h3>CAT &amp; exam follow-ups</h3><p>Record marks received, marks you are waiting for, or assessments you missed.</p></div>
-                  <div class="tracker-actions"><button id="change-assessment-pin" class="button button-secondary" type="button">Change PIN</button><button id="lock-assessment-tracker" class="button button-secondary" type="button">Lock</button></div>
-                </div>
-                <form id="assessment-form" class="privacy-form assessment-form">
-                  <div class="form-grid">
-                    <div><label for="assessment-unit">Unit</label><input id="assessment-unit" type="text" maxlength="60" placeholder="e.g. COMP 112" required></div>
-                    <div><label for="assessment-type">Assessment type</label><select id="assessment-type"><option>CAT</option><option>Exam</option></select></div>
-                  </div>
-                  <div class="form-grid">
-                    <div><label for="assessment-title">Assessment name</label><input id="assessment-title" type="text" maxlength="80" placeholder="e.g. CAT 1 or end-semester exam" required></div>
-                    <div><label for="assessment-status">Status</label><select id="assessment-status"><option value="awaiting">I sat it, mark missing</option><option value="received">Mark received</option><option value="missed">I did not sit it</option></select></div>
-                  </div>
-                  <div id="assessment-mark-fields" class="form-grid" hidden>
-                    <div><label for="assessment-mark">Mark received</label><input id="assessment-mark" type="number" min="0" step="0.01" placeholder="e.g. 18"></div>
-                    <div><label for="assessment-out-of">Out of</label><input id="assessment-out-of" type="number" min="0.01" step="0.01" placeholder="e.g. 25"></div>
-                  </div>
-                  <button class="button button-primary" type="submit">Save assessment record</button>
-                </form>
-                <div class="assessment-list-heading"><h3>Your records</h3><span id="assessment-count">0 records</span></div>
-                <div id="assessment-list" class="assessment-list" aria-live="polite"></div>
-              </div>
+              <div class="settings-header"><div><h2>Assessment journey</h2><p>Lecturer-recorded progress for each unit, from Year 1 onward.</p></div></div>
+              <p class="privacy-notice">This is a read-only record. Lecturers upload CAT and exam results and missed assessments; students cannot add, edit, or remove these records.</p>
+              <p id="assessment-journey-hint" class="assessment-empty" hidden>Add your student number under Student profile to view your assessment journey.</p>
+              <p id="assessment-journey-error" class="form-error" role="alert" hidden>Lecturer assessment records could not be loaded from this browser.</p>
+              <div id="assessment-journey" class="assessment-journey" aria-live="polite"></div>
             </section>
           </div>
         </section>
