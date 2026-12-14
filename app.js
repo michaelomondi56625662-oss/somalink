@@ -65,6 +65,102 @@ function activateView(name) {
 tabButtons.forEach((button) => button.addEventListener('click', () => activateView(button.dataset.view)));
 document.querySelectorAll('[data-view-link]').forEach((button) => button.addEventListener('click', () => activateView(button.dataset.viewLink)));
 
+const adDialog = document.getElementById('ad-dialog');
+const adDialogTitle = document.getElementById('ad-dialog-title');
+const adPreviewStage = document.getElementById('ad-preview-stage');
+const adPreviewStatus = document.getElementById('ad-preview-status');
+const adContinue = document.getElementById('ad-continue');
+let adTargetUrl = '';
+let adCountdownTimer;
+
+function openAdPreview(ad) {
+  adTargetUrl = ad.dataset.adUrl;
+  adDialogTitle.textContent = ad.dataset.adTitle || 'Sponsored opportunity';
+  adContinue.disabled = true;
+  adPreviewStatus.textContent = 'Ad preview: 3 seconds remaining';
+  adPreviewStage.replaceChildren();
+  adPreviewStage.className = `ad-preview-stage ad-preview-${ad.dataset.adKind}`;
+
+  if (ad.dataset.adKind === 'youtube') {
+    const videoUrl = new URL(adTargetUrl);
+    const videoId = videoUrl.pathname.split('/').filter(Boolean)[0];
+    const video = document.createElement('iframe');
+    video.title = 'Sponsored video preview';
+    video.src = `https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1&playsinline=1&rel=0`;
+    video.allow = 'autoplay; encrypted-media; picture-in-picture';
+    video.allowFullscreen = true;
+    adPreviewStage.append(video);
+  } else if (ad.dataset.adKind === 'instagram') {
+    const postUrl = new URL(adTargetUrl);
+    const embedUrl = `${postUrl.origin}${postUrl.pathname.replace(/\/$/, '')}/embed/captioned/`;
+    const post = document.createElement('iframe');
+    post.title = 'Instagram sponsored post preview';
+    post.src = embedUrl;
+    post.allow = 'autoplay; encrypted-media; picture-in-picture';
+    post.allowFullscreen = true;
+    adPreviewStage.append(post);
+  } else {
+    const motion = document.createElement('div');
+    motion.className = 'ad-preview-motion';
+    motion.setAttribute('aria-hidden', 'true');
+    ['SCHOLARSHIP', 'COMPUTER SCIENCE', 'STUDY ABROAD'].forEach((label, index) => {
+      const frame = document.createElement('div');
+      frame.className = `ad-motion-frame ad-motion-frame-${index + 1}`;
+      const mark = document.createElement('span');
+      mark.className = 'ad-motion-mark';
+      mark.textContent = index === 0 ? '✦' : index === 1 ? '</>' : '↗';
+      const caption = document.createElement('strong');
+      caption.textContent = label;
+      frame.append(mark, caption);
+      motion.append(frame);
+    });
+    const copy = document.createElement('div');
+    copy.className = 'ad-preview-copy';
+    const title = document.createElement('strong');
+    title.textContent = adDialogTitle.textContent;
+    const description = document.createElement('span');
+    description.textContent = 'Sponsored opportunity · Continue to view programme details';
+    copy.append(title, description);
+    adPreviewStage.append(motion, copy);
+  }
+
+  adDialog.showModal();
+  let seconds = 3;
+  clearInterval(adCountdownTimer);
+  adCountdownTimer = setInterval(() => {
+    seconds -= 1;
+    if (seconds > 0) {
+      adPreviewStatus.textContent = `Ad preview: ${seconds} second${seconds === 1 ? '' : 's'} remaining`;
+      return;
+    }
+    clearInterval(adCountdownTimer);
+    adPreviewStatus.textContent = 'Ad preview complete';
+    adContinue.disabled = false;
+  }, 1000);
+}
+
+document.querySelectorAll('[data-ad-url]').forEach((ad) => {
+  ad.addEventListener('click', () => openAdPreview(ad));
+  if (ad.classList.contains('ad-card')) {
+    ad.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        openAdPreview(ad);
+      }
+    });
+  }
+});
+
+document.getElementById('ad-later').addEventListener('click', () => adDialog.close());
+adDialog.addEventListener('close', () => {
+  clearInterval(adCountdownTimer);
+  adPreviewStage.replaceChildren();
+});
+adContinue.addEventListener('click', () => {
+  if (!adTargetUrl) return;
+  window.location.assign(adTargetUrl);
+});
+
 document.getElementById('today-date').textContent = new Intl.DateTimeFormat('en', {
   weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
 }).format(new Date()).toUpperCase();
@@ -800,3 +896,33 @@ document.getElementById('notification-preferences-form').addEventListener('submi
 
 const settingsTabs = document.querySelectorAll('[data-settings-target]');
 const settingsPanels = document.querySelectorAll('[data-settings-panel]');
+
+function activateSettingsTab(name, focusTab = false) {
+  settingsTabs.forEach((tab) => {
+    const active = tab.dataset.settingsTarget === name;
+    tab.classList.toggle('is-active', active);
+    tab.setAttribute('aria-selected', String(active));
+    tab.tabIndex = active ? 0 : -1;
+    if (active && focusTab) tab.focus();
+  });
+  settingsPanels.forEach((panel) => {
+    const active = panel.dataset.settingsPanel === name;
+    panel.hidden = !active;
+  });
+}
+
+settingsTabs.forEach((tab, index) => {
+  tab.addEventListener('click', () => activateSettingsTab(tab.dataset.settingsTarget));
+  tab.addEventListener('keydown', (event) => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    let nextIndex;
+    if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = settingsTabs.length - 1;
+    else if (event.key === 'ArrowRight') nextIndex = (index + 1) % settingsTabs.length;
+    else nextIndex = (index - 1 + settingsTabs.length) % settingsTabs.length;
+    activateSettingsTab(settingsTabs[nextIndex].dataset.settingsTarget, true);
+  });
+});
+const activeSettingsTab = document.querySelector('[data-settings-target].is-active');
+activateSettingsTab(activeSettingsTab ? activeSettingsTab.dataset.settingsTarget : 'course');

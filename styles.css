@@ -213,6 +213,36 @@ h1 { margin: 0 0 7px; color: var(--uoe-blue); font-family: Manrope, sans-serif; 
 .ad-card h3 { margin: 9px 0 5px; font-family: Manrope, sans-serif; font-size: 12px; letter-spacing: -.25px; }
 .ad-card p { min-height: 31px; margin: 0 0 12px; color: var(--muted); font-size: 9px; line-height: 1.55; }
 .ad-cta { display: inline-flex; min-height: 30px; align-items: center; gap: 7px; padding: 0 10px; border-radius: 6px; background: var(--uoe-blue-soft); color: var(--uoe-blue-deep); font-size: 8px; font-weight: 700; }
+.ad-card { cursor: pointer; transition: transform .16s ease, box-shadow .16s ease; }
+.ad-card:hover, .ad-card:focus-visible { transform: translateY(-2px); box-shadow: 0 10px 24px rgb(23 58 159 / 10%); outline: none; }
+.tab-ad-banner { display: grid; width: 100%; min-height: 68px; grid-template-columns: 42px 1fr auto; align-items: center; gap: 12px; margin: 0 0 18px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: white; text-align: left; color: var(--uoe-blue-deep); cursor: pointer; }
+.tab-ad-banner:hover { border-color: rgb(61 110 245 / 35%); box-shadow: 0 8px 20px rgb(23 58 159 / 7%); }
+.tab-ad-inline { margin: 0 0 14px; }
+.tab-ad-icon { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 9px; color: white; font-size: 18px; font-weight: 800; }
+.tab-ad-youtube { background: #c4302b; }
+.tab-ad-instagram { background: linear-gradient(135deg, #6d32e1, #c72f74 58%, #ed9c3e); }
+.tab-ad-banner small { display: block; margin-bottom: 3px; color: var(--muted); font-size: 7px; font-weight: 800; letter-spacing: .7px; }
+.tab-ad-banner strong { font-family: Manrope, sans-serif; font-size: 11px; }
+.tab-ad-action { color: var(--uoe-blue-deep); font-size: 8px; font-weight: 800; }
+.tab-ad-action b { margin-left: 5px; }
+.ad-dialog { width: min(620px, calc(100vw - 32px)); }
+.ad-preview-stage { position: relative; display: grid; min-height: 220px; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: #eef3ff; }
+.ad-preview-stage iframe { display: block; width: 100%; height: 360px; border: 0; }
+.ad-preview-instagram iframe { animation: ad-preview-pan 7s ease-in-out infinite alternate; transform-origin: center; }
+.ad-preview-motion { position: absolute; inset: 0; overflow: hidden; background: linear-gradient(125deg, #173a9f, #426bd0 68%, #7395e8); }
+.ad-motion-frame { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 10px; color: white; opacity: 0; animation: ad-motion-slide 6s ease-in-out infinite; }
+.ad-motion-frame-2 { animation-delay: 2s; background: linear-gradient(120deg, #07546a, #138ca0 68%, #59bcc1); }
+.ad-motion-frame-3 { animation-delay: 4s; background: linear-gradient(120deg, #80501b, #b78031 68%, #d7ad60); }
+.ad-motion-mark { display: grid; width: 68px; height: 68px; place-items: center; border: 1px solid rgb(255 255 255 / 55%); border-radius: 20px; background: rgb(255 255 255 / 14%); font-size: 30px; animation: ad-motion-float 2s ease-in-out infinite alternate; }
+.ad-motion-frame strong { font-family: Manrope, sans-serif; font-size: 17px; letter-spacing: 1.4px; }
+.ad-preview-copy { position: absolute; right: 0; bottom: 0; left: 0; display: grid; gap: 5px; padding: 16px 18px; background: linear-gradient(transparent, rgb(9 26 74 / 83%)); color: white; pointer-events: none; }
+.ad-preview-copy strong { font-family: Manrope, sans-serif; font-size: 14px; }
+.ad-preview-copy span { font-size: 9px; }
+.ad-preview-status { margin: 10px 0 0; color: var(--muted); font-size: 9px; text-align: center; }
+.ad-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+@keyframes ad-motion-slide { 0%, 27% { opacity: 0; transform: scale(.96) translateY(10px); } 8%, 20% { opacity: 1; transform: scale(1) translateY(0); } 35%, 100% { opacity: 0; transform: scale(1.05) translateY(-8px); } }
+@keyframes ad-motion-float { from { transform: translateY(4px) rotate(-5deg); } to { transform: translateY(-5px) rotate(5deg); } }
+@keyframes ad-preview-pan { from { transform: scale(1); } to { transform: scale(1.06) translateY(-5px); } }
 
 .home-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(220px, .45fr); gap: 12px; }
 .today-panel { padding: 14px 16px 6px; border: 1px solid rgb(61 110 245 / 14%); border-radius: 10px; background: white; }
