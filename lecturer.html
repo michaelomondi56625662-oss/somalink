@@ -26,7 +26,7 @@
         <div class="sidebar-card">
           <span class="sidebar-card-icon">!</span>
           <strong>Prototype workspace</strong>
-          <p>Lesson plans and cohort alerts are stored in this browser only.</p>
+          <p>Lesson and assessment schedules are stored in this browser only.</p>
         </div>
         <div class="student-profile">
           <div class="avatar avatar-purple">LW</div>
@@ -61,6 +61,34 @@
               <label class="venue-date-filter"><span>Schedule date</span><input id="venue-date" type="date"></label>
             </div>
             <div class="lecturer-booking-list" id="lesson-list"></div>
+          </section>
+
+          <section class="lecturer-bookings student-followup-panel" aria-labelledby="assessment-schedule-heading">
+            <div class="section-heading">
+              <div><span class="section-kicker">STUDENT REMINDERS</span><h2 id="assessment-schedule-heading">Schedule a CAT or exam</h2><p>Upcoming assessments appear as live countdowns for the selected student cohort.</p></div>
+            </div>
+            <form id="assessment-schedule-form" class="flag-form">
+              <div class="form-grid">
+                <div><label for="schedule-assessment-type">Assessment type</label><select id="schedule-assessment-type" required><option>CAT</option><option>Exam</option></select></div>
+                <div><label for="schedule-assessment-title">Assessment name</label><input id="schedule-assessment-title" type="text" maxlength="80" placeholder="e.g. CAT 1 or End-semester exam" required></div>
+              </div>
+              <div class="form-grid">
+                <div><label for="schedule-assessment-unit">Unit</label><input id="schedule-assessment-unit" type="text" maxlength="80" placeholder="e.g. COMP 112 · Computer Applications" required></div>
+                <div><label for="schedule-assessment-lecturer">Lecturer</label><input id="schedule-assessment-lecturer" type="text" maxlength="80" required></div>
+              </div>
+              <div class="form-grid">
+                <div><label for="schedule-assessment-course">Notify course</label><select id="schedule-assessment-course"><option value="BSc Computer Science">BSc Computer Science</option><option value="BSc Mathematics">BSc Mathematics</option><option value="BSc Education">BSc Education</option><option value="all">All courses</option></select></div>
+                <div><label for="schedule-assessment-year">Year</label><select id="schedule-assessment-year"><option value="1">Year 1</option><option value="2">Year 2</option><option value="3">Year 3</option><option value="4">Year 4</option><option value="all">All years</option></select></div>
+              </div>
+              <div class="form-grid">
+                <div><label for="schedule-assessment-date">Assessment date</label><input id="schedule-assessment-date" type="date" required></div>
+                <div><label for="schedule-assessment-start">Start time</label><input id="schedule-assessment-start" type="time" value="09:00" required></div>
+              </div>
+              <div><label for="schedule-assessment-end">End time</label><input id="schedule-assessment-end" type="time" value="10:00" required></div>
+              <button class="button button-primary" type="submit">Schedule assessment</button>
+            </form>
+            <div class="assessment-list-heading"><h3>Upcoming CATs and exams</h3><span id="scheduled-assessment-count">0 assessments</span></div>
+            <div id="scheduled-assessment-list" class="assessment-list"></div>
           </section>
 
           <section class="lecturer-bookings student-followup-panel" aria-labelledby="student-followup-heading">

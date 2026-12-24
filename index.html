@@ -71,15 +71,15 @@
             <p class="page-description">Here’s what needs your attention today.</p>
           </div>
 
-          <article class="next-class-card">
+          <article class="next-class-card has-no-next-class" id="next-class-card">
             <div class="countdown-art" aria-hidden="true">
               <span class="orbit orbit-one"></span><span class="orbit orbit-two"></span>
-              <div class="countdown-ring"><strong id="countdown">35</strong><small>MIN</small></div>
+              <div class="countdown-ring"><strong id="countdown">--</strong><small id="countdown-unit">MIN</small></div>
             </div>
             <div class="next-class-copy">
-              <span class="section-kicker"><i></i> UP NEXT</span>
-              <h2 id="next-class-title">COMP 112 · Computer Applications</h2>
-              <p><span>LH 4</span><span class="dot">·</span><span>Dr. David Mutai</span></p>
+              <span class="section-kicker" id="next-class-kicker"><i></i><span id="next-class-status">UOE CAMPUS</span></span>
+              <h2 id="next-class-title">Your campus, your next step.</h2>
+              <p><span id="next-class-room">Upcoming class reminders will appear here.</span><span class="dot" id="next-class-divider" hidden>·</span><span id="next-class-lecturer" hidden></span></p>
             </div>
             <button class="map-button" type="button" id="view-room"><span aria-hidden="true">⌖</span> View room</button>
           </article>
@@ -127,20 +127,20 @@
 
           <div class="home-grid">
             <section class="today-panel">
-              <div class="section-heading compact"><div><span class="section-kicker">YOUR DAY</span><h2>Today’s schedule</h2></div><button class="calendar-button" type="button" aria-label="Open calendar">▦</button></div>
-              <div class="schedule-list">
-                <article class="schedule-item is-now"><time>10:00<small>AM</small></time><span class="timeline-dot"></span><div><strong>COMP 112 · Computer Applications</strong><p>LH 4 · Dr. David Mutai</p></div><span class="live-tag">LIVE IN 35</span></article>
-                <article class="schedule-item"><time>12:30<small>PM</small></time><span class="timeline-dot"></span><div><strong>MAT 111 · Discrete Mathematics</strong><p>LT 2 · Prof. Grace Njeri</p></div></article>
-                <article class="schedule-item"><time>03:00<small>PM</small></time><span class="timeline-dot"></span><div><strong>UCU 101 · Communication Skills</strong><p>LR3 · Dr. Mercy Achieng</p></div></article>
-              </div>
+              <div class="section-heading compact"><div><span class="section-kicker">LESSONS &amp; ASSESSMENTS</span><h2>Upcoming reminders</h2></div></div>
+              <div class="home-event-reminders" id="home-event-reminders"></div>
             </section>
 
             <aside class="reminder-panel">
               <div class="reminder-icon">◎</div>
-              <span class="section-kicker">SMART REMINDER</span>
-              <h2>Start that assignment.</h2>
-              <p>COMP 112 CAT 2 is due in <strong>47 hours</strong>.</p>
-              <button class="button button-dark" type="button" data-view-link="journey">See in Journey <span>→</span></button>
+              <span class="section-kicker">COUNTDOWN COLORS</span>
+              <h2>Know what’s coming.</h2>
+              <p>Urgency is based on the time remaining in a 24-hour window.</p>
+              <ul class="reminder-legend">
+                <li class="urgency-green"><span></span><strong>Green</strong><small>More than 60% left</small></li>
+                <li class="urgency-orange"><span></span><strong>Orange</strong><small>10–60% left</small></li>
+                <li class="urgency-red"><span></span><strong>Red</strong><small>10% or less · starts soon</small></li>
+              </ul>
             </aside>
           </div>
 

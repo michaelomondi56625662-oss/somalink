@@ -9,6 +9,7 @@ const studentFlagsStorageKey = campusData.studentFlagsStorageKey;
 const studentProfileStorageKey = campusData.studentProfileStorageKey;
 const assessmentRecordsStorageKey = campusData.assessmentRecordsStorageKey;
 let toastTimer;
+let nextHomeLesson = null;
 
 function showToast(message) {
   toast.textContent = message;
@@ -20,16 +21,21 @@ function showToast(message) {
 function readClassSchedule() {
   try {
     const stored = window.localStorage.getItem(scheduleStorageKey);
-    if (!stored) return { lessons: [], notifications: [] };
+    if (!stored) return { lessons: [], notifications: [], assessments: [] };
     const schedule = JSON.parse(stored);
-    if (!schedule || !Array.isArray(schedule.lessons) || !Array.isArray(schedule.notifications)) {
+    if (!schedule || !Array.isArray(schedule.lessons) || !Array.isArray(schedule.notifications)
+        || (schedule.assessments !== undefined && !Array.isArray(schedule.assessments))) {
       throw new TypeError('Saved schedule data has an unexpected format.');
+    }
+    if (schedule.assessments === undefined) schedule.assessments = [];
+    if (!schedule.assessments.every(campusData.isValidScheduledAssessment)) {
+      throw new TypeError('Saved assessment schedule data has an unexpected format.');
     }
     return schedule;
   } catch (error) {
     console.error('Could not load the saved Somalink class schedule.', error);
     showToast('Saved class plans could not be loaded from this browser.');
-    return { lessons: [], notifications: [] };
+    return { lessons: [], notifications: [], assessments: [] };
   }
 }
 
@@ -165,7 +171,10 @@ document.getElementById('today-date').textContent = new Intl.DateTimeFormat('en'
   weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
 }).format(new Date()).toUpperCase();
 
-document.getElementById('view-room').addEventListener('click', () => showToast('Next class: Lecture Hall 4, ground floor of the Science Complex.'));
+document.getElementById('view-room').addEventListener('click', () => {
+  if (!nextHomeLesson) return;
+  showToast(`${nextHomeLesson.unit} · ${nextHomeLesson.room} · ${campusData.formatDate(nextHomeLesson.date)} at ${campusData.formatTime(nextHomeLesson.startTime)}.`);
+});
 
 const venueList = document.getElementById('venue-groups');
 const venueDateInput = document.getElementById('venue-date');
@@ -439,6 +448,152 @@ function notificationMatchesProfile(notification) {
     && (notification.year === 'all' || notification.year === year);
 }
 
+function getHomeReminderEvents(now) {
+  const lessons = classSchedule.lessons
+    .filter((lesson) => lesson.status !== 'cancelled' && notificationMatchesProfile(lesson))
+    .map((lesson) => ({
+      kind: 'lesson',
+      item: lesson,
+      startsAt: new Date(`${lesson.date}T${lesson.startTime}:00`),
+      endsAt: new Date(`${lesson.date}T${lesson.endTime}:00`)
+    }));
+  const assessments = classSchedule.assessments
+    .filter((assessment) => assessment.status === 'scheduled' && notificationMatchesProfile(assessment))
+    .map((assessment) => ({
+      kind: 'assessment',
+      item: assessment,
+      startsAt: new Date(`${assessment.date}T${assessment.startTime}:00`),
+      endsAt: new Date(`${assessment.date}T${assessment.endTime}:00`)
+    }));
+  return [...lessons, ...assessments]
+    .filter((event) => Number.isFinite(event.startsAt.getTime())
+      && Number.isFinite(event.endsAt.getTime())
+      && event.endsAt > now)
+    .sort((first, second) => first.startsAt - second.startsAt);
+}
+
+function formatReminderCountdown(milliseconds) {
+  if (milliseconds <= 0) return 'Starting now';
+  const seconds = Math.floor(milliseconds / 1000);
+  const days = Math.floor(seconds / 86400);
+  const hours = Math.floor((seconds % 86400) / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const remainingSeconds = seconds % 60;
+  if (days) return `${days}d ${hours}h`;
+  if (hours) return `${hours}h ${minutes}m`;
+  if (minutes) return `${minutes}m ${remainingSeconds}s`;
+  return `${remainingSeconds}s`;
+}
+
+function getReminderUrgency(milliseconds) {
+  if (milliseconds <= 0) return 'live';
+  const shareOfDay = Math.min(1, milliseconds / 86400000);
+  if (shareOfDay <= 0.1) return 'red';
+  if (shareOfDay <= 0.6) return 'orange';
+  return 'green';
+}
+
+function updateHomeCountdowns(now = new Date()) {
+  let shouldRerender = false;
+  document.querySelectorAll('.event-reminder-button').forEach((button) => {
+    const startsAt = new Date(button.dataset.startsAt);
+    const endsAt = new Date(button.dataset.endsAt);
+    if (now >= endsAt) {
+      shouldRerender = true;
+      return;
+    }
+    const remaining = startsAt - now;
+    button.dataset.urgency = remaining <= 0 ? 'live' : getReminderUrgency(remaining);
+    const countdown = button.querySelector('.event-reminder-countdown');
+    countdown.textContent = remaining <= 0 ? 'In progress' : formatReminderCountdown(remaining);
+  });
+
+  if (nextHomeLesson) {
+    const remaining = new Date(`${nextHomeLesson.date}T${nextHomeLesson.startTime}:00`) - now;
+    const countdown = document.getElementById('countdown');
+    const unit = document.getElementById('countdown-unit');
+    if (remaining <= 0) {
+      countdown.textContent = 'NOW';
+      unit.textContent = 'LIVE';
+    } else if (remaining >= 86400000) {
+      countdown.textContent = String(Math.floor(remaining / 86400000));
+      unit.textContent = 'DAYS';
+    } else if (remaining >= 3600000) {
+      countdown.textContent = String(Math.floor(remaining / 3600000));
+      unit.textContent = 'HRS';
+    } else {
+      countdown.textContent = String(Math.max(1, Math.ceil(remaining / 60000)));
+      unit.textContent = 'MIN';
+    }
+  }
+  if (shouldRerender) renderHomeReminders();
+}
+
+function renderHomeReminders() {
+  const list = document.getElementById('home-event-reminders');
+  const hero = document.getElementById('next-class-card');
+  const now = new Date();
+  const events = getHomeReminderEvents(now);
+  list.replaceChildren();
+
+  if (events.length === 0) {
+    const empty = document.createElement('p');
+    empty.className = 'reminder-empty';
+    empty.textContent = 'No upcoming lessons, CATs, or exams are scheduled for your cohort.';
+    list.append(empty);
+  }
+
+  events.forEach((event) => {
+    const { item } = event;
+    const button = document.createElement('button');
+    button.className = 'event-reminder-button';
+    button.type = 'button';
+    button.dataset.startsAt = event.startsAt.toISOString();
+    button.dataset.endsAt = event.endsAt.toISOString();
+    button.dataset.urgency = getReminderUrgency(event.startsAt - now);
+    const kind = document.createElement('span');
+    kind.className = 'event-reminder-kind';
+    kind.textContent = event.kind === 'lesson' ? 'LESSON' : item.assessmentType.toLocaleUpperCase();
+    const title = document.createElement('strong');
+    title.className = 'event-reminder-title';
+    title.textContent = event.kind === 'lesson' ? item.unit : `${item.unit} · ${item.title}`;
+    const details = document.createElement('span');
+    details.className = 'event-reminder-details';
+    const dateLabel = item.date === campusData.localDateValue(now)
+      ? 'Today'
+      : item.date === campusData.localDateValue(campusData.addDays(now, 1))
+        ? 'Tomorrow'
+        : campusData.formatDate(item.date);
+    const venue = event.kind === 'lesson' ? ` · ${item.room}` : '';
+    details.textContent = `${dateLabel} · ${campusData.formatTime(item.startTime)}–${campusData.formatTime(item.endTime)}${venue} · ${item.lecturer}`;
+    const countdown = document.createElement('span');
+    countdown.className = 'event-reminder-countdown';
+    countdown.textContent = event.startsAt <= now ? 'In progress' : formatReminderCountdown(event.startsAt - now);
+    button.append(kind, title, details, countdown);
+    list.append(button);
+  });
+
+  const nextLesson = events.find((event) => event.kind === 'lesson');
+  nextHomeLesson = nextLesson ? nextLesson.item : null;
+  hero.classList.toggle('has-no-next-class', !nextHomeLesson);
+  document.getElementById('next-class-status').textContent = nextHomeLesson ? 'UP NEXT' : 'UOE CAMPUS';
+  if (nextHomeLesson) {
+    document.getElementById('next-class-title').textContent = nextHomeLesson.unit;
+    document.getElementById('next-class-room').textContent = nextHomeLesson.room;
+    document.getElementById('next-class-lecturer').textContent = nextHomeLesson.lecturer;
+    document.getElementById('next-class-divider').hidden = false;
+    document.getElementById('next-class-lecturer').hidden = false;
+    document.getElementById('view-room').hidden = false;
+  } else {
+    document.getElementById('next-class-title').textContent = 'Your campus, your next step.';
+    document.getElementById('next-class-room').textContent = 'Upcoming class reminders will appear here.';
+    document.getElementById('next-class-divider').hidden = true;
+    document.getElementById('next-class-lecturer').hidden = true;
+    document.getElementById('view-room').hidden = true;
+  }
+  updateHomeCountdowns(now);
+}
+
 function renderNotifications() {
   const notifications = classSchedule.notifications
     .filter(notificationMatchesProfile)
@@ -705,6 +860,13 @@ studentFlagList.addEventListener('click', (event) => {
 
 renderNotifications();
 renderStudentFlags();
+renderHomeReminders();
+window.setInterval(updateHomeCountdowns, 1000);
+document.getElementById('home-event-reminders').addEventListener('click', (event) => {
+  const button = event.target.closest('.event-reminder-button');
+  if (!button) return;
+  showToast(`${button.querySelector('.event-reminder-kind').textContent}: ${button.querySelector('.event-reminder-title').textContent} · ${button.querySelector('.event-reminder-details').textContent}`);
+});
 notificationButton.addEventListener('click', () => {
   const opening = notificationPopover.hidden;
   notificationPopover.hidden = !opening;
@@ -732,6 +894,7 @@ window.addEventListener('storage', (event) => {
   renderVenueAvailability();
   filterVenues();
   renderNotifications();
+  renderHomeReminders();
 });
 
 window.addEventListener('storage', (event) => {
@@ -831,7 +994,11 @@ studentPictureInput.addEventListener('change', () => {
 [studentFullNameInput, studentEmailInput, studentAlternateEmailInput].forEach((input) => {
   input.addEventListener('input', renderStudentProfile);
 });
-[courseSelect, yearSelect].forEach((select) => select.addEventListener('change', renderStudentProfile));
+[courseSelect, yearSelect].forEach((select) => select.addEventListener('change', () => {
+  renderStudentProfile();
+  renderNotifications();
+  renderHomeReminders();
+}));
 
 document.getElementById('profile-form').addEventListener('submit', async (event) => {
   event.preventDefault();

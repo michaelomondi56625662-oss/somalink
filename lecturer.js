@@ -12,6 +12,12 @@ const lessonForm = document.getElementById('lesson-form');
 const lessonDateInput = document.getElementById('lesson-date');
 const lessonCourseInput = document.getElementById('lesson-course');
 const lessonYearInput = document.getElementById('lesson-year');
+const assessmentScheduleForm = document.getElementById('assessment-schedule-form');
+const assessmentScheduleDateInput = document.getElementById('schedule-assessment-date');
+const assessmentScheduleCourseInput = document.getElementById('schedule-assessment-course');
+const assessmentScheduleYearInput = document.getElementById('schedule-assessment-year');
+const scheduledAssessmentList = document.getElementById('scheduled-assessment-list');
+const scheduledAssessmentCount = document.getElementById('scheduled-assessment-count');
 const studentFlagForm = document.getElementById('student-flag-form');
 const studentFlagList = document.getElementById('lecturer-flag-list');
 const studentFlagCount = document.getElementById('lecturer-flag-count');
@@ -113,16 +119,21 @@ function renderStudentProfileLookup() {
 function readClassSchedule() {
   try {
     const stored = window.localStorage.getItem(scheduleStorageKey);
-    if (!stored) return { lessons: [], notifications: [] };
+    if (!stored) return { lessons: [], notifications: [], assessments: [] };
     const schedule = JSON.parse(stored);
-    if (!schedule || !Array.isArray(schedule.lessons) || !Array.isArray(schedule.notifications)) {
+    if (!schedule || !Array.isArray(schedule.lessons) || !Array.isArray(schedule.notifications)
+        || (schedule.assessments !== undefined && !Array.isArray(schedule.assessments))) {
       throw new TypeError('Saved schedule data has an unexpected format.');
+    }
+    if (schedule.assessments === undefined) schedule.assessments = [];
+    if (!schedule.assessments.every(campusData.isValidScheduledAssessment)) {
+      throw new TypeError('Saved assessment schedule data has an unexpected format.');
     }
     return schedule;
   } catch (error) {
     console.error('Could not load the saved Somalink class schedule.', error);
     showToast('Saved class plans could not be loaded from this browser.');
-    return { lessons: [], notifications: [] };
+    return { lessons: [], notifications: [], assessments: [] };
   }
 }
 
@@ -393,6 +404,8 @@ venueDateInput.value = classSchedule.availabilityDate && classSchedule.availabil
   : tomorrowValue;
 lessonDateInput.min = todayValue;
 lessonDateInput.value = tomorrowValue;
+assessmentScheduleDateInput.min = todayValue;
+assessmentScheduleDateInput.value = tomorrowValue;
 
 const venueCount = campusData.venueGroups.reduce((total, group) => (
   total + group.subgroups.reduce((subtotal, subgroup) => subtotal + subgroup.venues.length, 0)
@@ -560,6 +573,48 @@ function renderLessonList() {
   });
 }
 
+function renderScheduledAssessmentList() {
+  const now = new Date();
+  const assessments = classSchedule.assessments
+    .filter((assessment) => assessment.status === 'scheduled'
+      && new Date(`${assessment.date}T${assessment.endTime}:00`) > now)
+    .sort((first, second) => (
+      `${first.date}T${first.startTime}`.localeCompare(`${second.date}T${second.startTime}`)
+    ));
+  scheduledAssessmentCount.textContent = `${assessments.length} ${assessments.length === 1 ? 'assessment' : 'assessments'}`;
+  scheduledAssessmentList.replaceChildren();
+
+  if (assessments.length === 0) {
+    const empty = document.createElement('p');
+    empty.className = 'assessment-empty';
+    empty.textContent = 'No upcoming CATs or exams are scheduled.';
+    scheduledAssessmentList.append(empty);
+    return;
+  }
+
+  assessments.forEach((assessment) => {
+    const item = document.createElement('article');
+    item.className = 'assessment-record';
+    const copy = document.createElement('div');
+    copy.className = 'assessment-record-copy';
+    const title = document.createElement('strong');
+    title.textContent = `${assessment.assessmentType} · ${assessment.title} · ${assessment.unit}`;
+    const details = document.createElement('small');
+    const course = assessment.course === 'all' ? 'All courses' : assessment.course;
+    const year = assessment.year === 'all' ? 'all years' : `Year ${assessment.year}`;
+    details.textContent = `${campusData.formatDate(assessment.date)} · ${campusData.formatTime(assessment.startTime)}–${campusData.formatTime(assessment.endTime)} · ${course}, ${year} · ${assessment.lecturer}`;
+    copy.append(title, details);
+    const cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.className = 'assessment-delete';
+    cancel.dataset.cancelScheduledAssessment = assessment.id;
+    cancel.textContent = 'Cancel';
+    cancel.setAttribute('aria-label', `Cancel ${assessment.assessmentType}: ${assessment.title}`);
+    item.append(copy, cancel);
+    scheduledAssessmentList.append(item);
+  });
+}
+
 function renderVenueFilters() {
   const query = document.getElementById('venue-search').value.trim().toLowerCase();
   const category = document.getElementById('venue-filter').value;
@@ -620,6 +675,7 @@ function saveLesson(lesson) {
   renderVenueAvailability();
   renderLessonList();
   renderVenueFilters();
+  renderScheduledAssessmentList();
   lessonForm.reset();
   lessonDateInput.value = tomorrowValue;
   lessonYearInput.disabled = false;
@@ -627,6 +683,71 @@ function saveLesson(lesson) {
   showToast('Lesson scheduled. A notice was saved for the selected student cohort.');
   return true;
 }
+
+assessmentScheduleCourseInput.addEventListener('change', () => {
+  if (assessmentScheduleCourseInput.value === 'all') {
+    assessmentScheduleYearInput.value = 'all';
+    assessmentScheduleYearInput.disabled = true;
+  } else {
+    assessmentScheduleYearInput.disabled = false;
+    if (assessmentScheduleYearInput.value === 'all') assessmentScheduleYearInput.value = '1';
+  }
+});
+
+assessmentScheduleForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const date = assessmentScheduleDateInput.value;
+  const startTime = document.getElementById('schedule-assessment-start').value;
+  const endTime = document.getElementById('schedule-assessment-end').value;
+  const currentDate = campusData.localDateValue(new Date());
+  if (startTime >= endTime) {
+    showToast('Choose an end time later than the assessment start.');
+    return;
+  }
+  if (date < currentDate || new Date(`${date}T${startTime}:00`) <= new Date()) {
+    showToast('Choose a future date and start time for the assessment.');
+    return;
+  }
+
+  const assessment = {
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    assessmentType: document.getElementById('schedule-assessment-type').value,
+    title: document.getElementById('schedule-assessment-title').value.trim(),
+    unit: document.getElementById('schedule-assessment-unit').value.trim(),
+    lecturer: document.getElementById('schedule-assessment-lecturer').value.trim(),
+    course: assessmentScheduleCourseInput.value,
+    year: assessmentScheduleYearInput.value,
+    date,
+    startTime,
+    endTime,
+    status: 'scheduled'
+  };
+  classSchedule.assessments.unshift(assessment);
+  if (!saveClassSchedule()) {
+    classSchedule.assessments.shift();
+    return;
+  }
+  assessmentScheduleForm.reset();
+  assessmentScheduleDateInput.value = tomorrowValue;
+  assessmentScheduleYearInput.disabled = false;
+  renderScheduledAssessmentList();
+  showToast('Assessment scheduled. The selected student cohort will see its countdown.');
+});
+
+scheduledAssessmentList.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-cancel-scheduled-assessment]');
+  if (!button) return;
+  const assessment = classSchedule.assessments.find((item) => item.id === button.dataset.cancelScheduledAssessment
+    && item.status === 'scheduled');
+  if (!assessment || !window.confirm(`Cancel ${assessment.assessmentType}: ${assessment.title}?`)) return;
+  assessment.status = 'cancelled';
+  if (!saveClassSchedule()) {
+    assessment.status = 'scheduled';
+    return;
+  }
+  renderScheduledAssessmentList();
+  showToast('Assessment cancelled.');
+});
 
 lessonCourseInput.addEventListener('change', () => {
   if (lessonCourseInput.value === 'all') {
@@ -798,4 +919,5 @@ window.addEventListener('storage', (event) => {
 
 renderVenueAvailability();
 renderLessonList();
+renderScheduledAssessmentList();
 renderStudentFlags();

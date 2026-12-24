@@ -246,20 +246,34 @@ h1 { margin: 0 0 7px; color: var(--uoe-blue); font-family: Manrope, sans-serif; 
 
 .home-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(220px, .45fr); gap: 12px; }
 .today-panel { padding: 14px 16px 6px; border: 1px solid rgb(0 0 51 / 14%); border-radius: 10px; background: white; }
-.calendar-button { width: 28px; height: 28px; border: 1px solid rgb(0 0 51 / 14%); border-radius: 6px; background: rgb(0 0 51 / 4%); color: rgb(0 0 51 / 86%); }
-.schedule-list { margin-top: 8px; }
-.schedule-item { position: relative; display: grid; min-height: 61px; grid-template-columns: 49px 16px 1fr auto; align-items: center; border-top: 1px solid rgb(0 0 51 / 14%); }
-.schedule-item time { display: grid; color: var(--uoe-blue-deep); font-size: 10px; font-weight: 700; }
-.schedule-item time small { color: rgb(0 0 51 / 86%); font-size: 7px; }
-.timeline-dot { width: 7px; height: 7px; border: 2px solid rgb(0 0 51 / 14%); border-radius: 50%; background: white; }
-.schedule-item.is-now .timeline-dot { border-color: var(--uoe-blue-deep); background: var(--uoe-blue); box-shadow: 0 0 0 4px var(--uoe-blue-soft); }
-.schedule-item div strong { display: block; font-size: 10px; }
-.schedule-item div p { margin: 4px 0 0; color: rgb(0 0 51 / 86%); font-size: 8px; }
-.live-tag { padding: 5px 7px; border-radius: 5px; background: rgb(0 0 51 / 4%); color: rgb(0 0 51 / 86%); font-size: 7px; font-weight: 700; }
+.home-event-reminders { display: grid; gap: 7px; margin-top: 8px; }
+.event-reminder-button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; min-height: 66px; padding: 9px 11px; border: 1px solid; border-radius: 8px; text-align: left; transition: background .2s ease, border-color .2s ease, transform .2s ease; }
+.event-reminder-button:hover { transform: translateY(-1px); }
+.event-reminder-button[data-urgency="green"] { border-color: #9ac9a5; background: #f0f8f2; color: #225c30; }
+.event-reminder-button[data-urgency="orange"] { border-color: #e6bd77; background: #fff7e9; color: #82530a; }
+.event-reminder-button[data-urgency="red"] { border-color: #df8d89; background: #fff0ef; color: #8d2722; animation: reminder-card-pulse .8s ease-in-out infinite alternate; }
+.event-reminder-button[data-urgency="live"] { border-color: #9ac9a5; background: #f0f8f2; color: #225c30; }
+.event-reminder-kind { font-size: 7px; font-weight: 800; letter-spacing: .8px; }
+.event-reminder-title { overflow: hidden; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.event-reminder-details { overflow: hidden; color: currentColor; font-size: 8px; opacity: .8; text-overflow: ellipsis; white-space: nowrap; }
+.event-reminder-countdown { grid-column: 2; grid-row: 1 / span 3; min-width: 76px; padding: 7px 8px; border: 1px solid currentColor; border-radius: 6px; background: rgb(255 255 255 / 70%); font-size: 9px; font-variant-numeric: tabular-nums; font-weight: 800; text-align: center; }
+.event-reminder-button[data-urgency="red"] .event-reminder-countdown { animation: reminder-countdown-pulse .8s ease-in-out infinite alternate; }
+.reminder-empty { padding: 15px 10px; margin: 0; border: 1px dashed rgb(0 0 51 / 20%); border-radius: 8px; color: var(--muted); font-size: 9px; text-align: center; }
 .reminder-panel { padding: 19px; border-radius: 10px; background: rgb(0 0 51 / 7%); }
 .reminder-icon { display: grid; width: 32px; height: 32px; margin-bottom: 24px; place-items: center; border-radius: 9px; background: rgb(0 0 51 / 7%); color: rgb(0 0 51 / 86%); }
 .reminder-panel h2 { margin: 3px 0 6px; font-family: Manrope, sans-serif; font-size: 16px; letter-spacing: -.4px; }
 .reminder-panel p { margin-bottom: 14px; color: rgb(0 0 51 / 86%); font-size: 9px; line-height: 1.55; }
+.reminder-legend { display: grid; gap: 8px; padding: 0; margin: 0; list-style: none; }
+.reminder-legend li { display: grid; grid-template-columns: 8px auto 1fr; align-items: center; gap: 7px; font-size: 8px; }
+.reminder-legend li > span { width: 8px; height: 8px; border-radius: 50%; }
+.reminder-legend li small { justify-self: end; color: var(--muted); font-size: 7px; }
+.urgency-green > span { background: #36824a; }
+.urgency-orange > span { background: #c17a0b; }
+.urgency-red > span { background: #c83d36; }
+@keyframes reminder-countdown-pulse { to { border-color: #c83d36; background: #ffd9d6; box-shadow: 0 0 0 3px rgb(200 61 54 / 16%); } }
+@keyframes reminder-card-pulse { to { border-color: #c83d36; background: #ffd9d6; } }
+.next-class-card.has-no-next-class .countdown-art,
+.next-class-card.has-no-next-class .map-button { display: none; }
 
 .venue-directory { margin-top: 30px; }
 .venue-heading { align-items: center; }
@@ -566,10 +580,14 @@ h1 { margin: 0 0 7px; color: var(--uoe-blue); font-family: Manrope, sans-serif; 
   .ad-grid { grid-template-columns: 1fr; }
   .ad-section-heading { align-items: flex-start; gap: 8px; }
   .ad-preview-note { font-size: 7px; }
-  .schedule-item { grid-template-columns: 42px 15px 1fr; }
-  .live-tag { display: none; }
   .journey-summary { grid-template-columns: 100px 1fr; gap: 12px; }
   .summary-stat { display: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .event-reminder-button[data-urgency="red"],
+    .event-reminder-button[data-urgency="red"] .event-reminder-countdown { animation: none; }
+    .event-reminder-button { transition: none; }
+  }
   .unit-card-head h3 { font-size: 9px; }
   .milestone-row span { font-size: 6px; }
   .deadline-list article { grid-template-columns: 48px 1fr; }

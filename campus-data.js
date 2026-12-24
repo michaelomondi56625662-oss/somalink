@@ -52,4 +52,26 @@ window.SomalinkCampus = {
     return new Intl.DateTimeFormat('en', { weekday: 'short', month: 'short', day: 'numeric' })
       .format(new Date(`${value}T12:00:00`));
   },
+  isValidScheduledAssessment(assessment) {
+    if (!assessment || typeof assessment.date !== 'string') return false;
+    const dateParts = assessment.date.split('-').map(Number);
+    const date = new Date(dateParts[0], dateParts[1] - 1, dateParts[2]);
+    return typeof assessment.id === 'string'
+      && ['CAT', 'Exam'].includes(assessment.assessmentType)
+      && typeof assessment.title === 'string'
+      && typeof assessment.unit === 'string'
+      && typeof assessment.lecturer === 'string'
+      && /^\d{4}-\d{2}-\d{2}$/.test(assessment.date)
+      && date.getFullYear() === dateParts[0]
+      && date.getMonth() === dateParts[1] - 1
+      && date.getDate() === dateParts[2]
+      && typeof assessment.startTime === 'string'
+      && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(assessment.startTime)
+      && typeof assessment.endTime === 'string'
+      && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(assessment.endTime)
+      && assessment.startTime < assessment.endTime
+      && typeof assessment.course === 'string'
+      && typeof assessment.year === 'string'
+      && ['scheduled', 'cancelled'].includes(assessment.status);
+  },
 };
