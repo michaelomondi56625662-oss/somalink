@@ -5,12 +5,13 @@ An academic prototype for mutual collaboration between students and lecturers at
 ## Features
 
 - University of Eldoret palette: BurlyWood brown `#DEB887`, navy `#000033`, and white `#FFFFFF`
-- Student identity profile with required name, student admission number, personal email address, and photo; optional alternate email and academic details are shown in lecturer lookup
+- Student identity profile with required name, student admission number, personal email address, photo, and class group; optional alternate email and academic details are shown in lecturer lookup
 - Urgent alerts at home tab, live countdown buttons for lessons, CATs, and exams, pinned notices, and a searchable venue directory
 - Sponsored ad previews for study-abroad support, mobile data and WiFi, electronics, bootcamps, and student computer packages
-- A separate lecturer workspace for date-specific room availability, lesson scheduling, assessment scheduling, and lesson overlap prevention
-- Student-facing cohort notices for scheduled or cancelled lessons
+- A separate lecturer workspace for date-specific room availability, lesson and assessment scheduling, and lesson overlap prevention
+- Student-facing cohort notices for scheduled or cancelled lessons, filtered by course, year, and class group
 - Read-only assessment journey by year and unit; lecturers upload CAT/exam marks and missed assessments
+- Bulk CAT/exam result import from a downloadable CSV template, with row validation and duplicate-result updates
 - Lecturer flags for low marks, absenteeism, missing marks, missed assessments, coursework, and support follow-ups
 - Journey academic progress,pdf files for notes upoaded by lecturers and smart deadline reminders
 - Lecturers directory, availability, quick consultation slots, and unit Q&A
@@ -27,6 +28,6 @@ python -m http.server 8000
 
 Visit `http://localhost:8000/` and `http://localhost:8000/lecturer.html`.
 
-This prototype uses in-page demo data and local browser interactions only. Student profile details, lecturer-uploaded assessment records, lesson plans, and scheduled CAT/exam reminders are stored in this browser; profile details can be viewed in the lecturer workspace on the same browser, but data is not access-controlled or delivered to other devices. Home reminders are filtered by the student's saved course and year. The assessment journey in Profile → Privacy is read-only for students and shows lecturer-entered CAT/exam marks and missed assessments by year and unit. The lecturer workspace is not authenticated, so these demo records are not secure official university records. Student flags require the student's number to match the one saved in their profile. Real student records, authenticated lecturer roles, campus-wide availability, and notifications require a university-backed service with appropriate access controls.
+This prototype uses in-page demo data and local browser interactions only. Student profile details, lecturer-uploaded assessment records, lesson plans, and scheduled CAT/exam reminders are stored in this browser; profile details can be viewed in the lecturer workspace on the same browser, but data is not access-controlled or delivered to other devices. For class result entry, download the CSV template from Lecturer workspace → Assessment records, complete one row per student in a spreadsheet, save as CSV, then choose the file and import. The lecturer and assessment details apply to every row; the lecturer name and recent unit/year/semester/type defaults are remembered in this browser. Home reminders and lesson notices are filtered by the student's saved course, year, and class group; lecturers should use the same group code students enter in their profiles or choose “all” to target every group. The assessment journey in Profile → Privacy is read-only for students and shows lecturer-entered CAT/exam marks and missed assessments by year and unit. The lecturer workspace is not authenticated, so these demo records are not secure official university records. Student flags require the student's number to match the one saved in their profile. Real student records, authenticated lecturer roles, campus-wide availability, and notifications require a university-backed service with appropriate access controls.
 
 The home page's sponsored cards are visual examples only; their offers and call-to-action labels are not live vendor campaigns or links.

@@ -341,6 +341,7 @@ const studentIdInput = document.getElementById('student-id');
 const studentFullNameInput = document.getElementById('student-full-name');
 const studentEmailInput = document.getElementById('student-email');
 const studentAlternateEmailInput = document.getElementById('student-alternate-email');
+const studentGroupInput = document.getElementById('student-group');
 const studentPictureInput = document.getElementById('student-picture');
 const profileFormError = document.getElementById('profile-form-error');
 const profilePicturePreview = document.getElementById('profile-picture-preview');
@@ -388,6 +389,7 @@ function applyStudentProfile(profile) {
   studentFullNameInput.value = profile.fullName || '';
   studentEmailInput.value = profile.universityEmail || '';
   studentAlternateEmailInput.value = profile.alternateEmail || '';
+  studentGroupInput.value = typeof profile.group === 'string' ? campusData.normalizeGroupCode(profile.group) : '';
   if (Array.from(courseSelect.options).some((option) => option.value === profile.course)) courseSelect.value = profile.course;
   if (Array.from(yearSelect.options).some((option) => option.value === String(profile.year))) yearSelect.value = String(profile.year);
   if (Array.from(campusSelect.options).some((option) => option.value === profile.campus)) campusSelect.value = profile.campus;
@@ -403,11 +405,13 @@ function applyStudentProfile(profile) {
 function renderStudentProfile() {
   const fullName = studentFullNameInput.value.trim();
   const profile = { ...studentProfile, fullName, profilePicture: profilePictureData };
+  const groupCode = campusData.normalizeGroupCode(studentGroupInput.value);
+  const groupLabel = groupCode === 'all' ? 'Group not set' : `Group ${groupCode}`;
   document.getElementById('sidebar-student-name').textContent = fullName || 'Complete profile';
-  document.getElementById('sidebar-student-course').textContent = courseSelect.value;
+  document.getElementById('sidebar-student-course').textContent = `${courseSelect.value} · ${groupLabel}`;
   document.getElementById('profile-display-name').textContent = fullName || 'Your student profile';
   document.getElementById('profile-display-meta').textContent = fullName && studentEmailInput.value
-    ? `${courseSelect.value} · Year ${yearSelect.value} · ${studentEmailInput.value}`
+    ? `${courseSelect.value} · Year ${yearSelect.value} · ${groupLabel} · ${studentEmailInput.value}`
     : 'Complete your details so lecturers can identify you.';
   document.getElementById('greeting-title').textContent = `Good morning, ${fullName ? fullName.split(/\s+/)[0] : 'student'}.`;
   setStudentAvatar(document.getElementById('sidebar-student-avatar'), profile);
@@ -444,8 +448,11 @@ try {
 function notificationMatchesProfile(notification) {
   const course = document.getElementById('course-select').value;
   const year = document.getElementById('year-select').value;
+  const studentGroup = campusData.normalizeGroupCode(studentGroupInput.value);
+  const targetGroup = campusData.normalizeGroupCode(notification.group);
   return (notification.course === 'all' || notification.course === course)
-    && (notification.year === 'all' || notification.year === year);
+    && (notification.year === 'all' || notification.year === year)
+    && (targetGroup === 'all' || targetGroup === studentGroup);
 }
 
 function getHomeReminderEvents(now) {
@@ -904,6 +911,8 @@ window.addEventListener('storage', (event) => {
     try {
       studentPictureInput.value = '';
       applyStudentProfile(parseStudentProfile(event.newValue));
+      renderNotifications();
+      renderHomeReminders();
     } catch (error) {
       console.error('Could not reload the saved student profile.', error);
       profileFormError.textContent = 'Updated profile details could not be loaded from this browser.';
@@ -994,6 +1003,11 @@ studentPictureInput.addEventListener('change', () => {
 [studentFullNameInput, studentEmailInput, studentAlternateEmailInput].forEach((input) => {
   input.addEventListener('input', renderStudentProfile);
 });
+studentGroupInput.addEventListener('input', () => {
+  renderStudentProfile();
+  renderNotifications();
+  renderHomeReminders();
+});
 [courseSelect, yearSelect].forEach((select) => select.addEventListener('change', () => {
   renderStudentProfile();
   renderNotifications();
@@ -1003,8 +1017,14 @@ studentPictureInput.addEventListener('change', () => {
 document.getElementById('profile-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   profileFormError.hidden = true;
+  const groupCode = campusData.normalizeGroupCode(studentGroupInput.value);
   if (!studentFullNameInput.value.trim() || !studentIdInput.value.trim() || !studentEmailInput.value.trim()) {
     profileFormError.textContent = 'Enter your full name, student number, and university email before saving.';
+    profileFormError.hidden = false;
+    return;
+  }
+  if (groupCode === 'all') {
+    profileFormError.textContent = 'Enter your specific class group code, such as A4, before saving.';
     profileFormError.hidden = false;
     return;
   }
@@ -1033,6 +1053,7 @@ document.getElementById('profile-form').addEventListener('submit', async (event)
     alternateEmail: studentAlternateEmailInput.value.trim(),
     course: courseSelect.value,
     year: yearSelect.value,
+    group: groupCode,
     campus: campusSelect.value,
     semester: semesterSelect.value,
     profilePicture: savedPicture,
@@ -1050,6 +1071,7 @@ document.getElementById('profile-form').addEventListener('submit', async (event)
   studentPictureInput.required = false;
   applyStudentProfile(profile);
   renderNotifications();
+  renderHomeReminders();
   renderStudentFlags();
   renderAssessmentJourney();
   renderAssessmentJourney();

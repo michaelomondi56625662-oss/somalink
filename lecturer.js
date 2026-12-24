@@ -3,6 +3,7 @@ const scheduleStorageKey = campusData.scheduleStorageKey;
 const studentFlagsStorageKey = campusData.studentFlagsStorageKey;
 const studentProfileStorageKey = campusData.studentProfileStorageKey;
 const assessmentRecordsStorageKey = campusData.assessmentRecordsStorageKey;
+const assessmentEntryPreferencesStorageKey = 'somalink-assessment-entry-preferences-v1';
 const toast = document.getElementById('toast');
 const venueList = document.getElementById('venue-groups');
 const venueDateInput = document.getElementById('venue-date');
@@ -12,10 +13,12 @@ const lessonForm = document.getElementById('lesson-form');
 const lessonDateInput = document.getElementById('lesson-date');
 const lessonCourseInput = document.getElementById('lesson-course');
 const lessonYearInput = document.getElementById('lesson-year');
+const lessonGroupInput = document.getElementById('lesson-group');
 const assessmentScheduleForm = document.getElementById('assessment-schedule-form');
 const assessmentScheduleDateInput = document.getElementById('schedule-assessment-date');
 const assessmentScheduleCourseInput = document.getElementById('schedule-assessment-course');
 const assessmentScheduleYearInput = document.getElementById('schedule-assessment-year');
+const assessmentScheduleGroupInput = document.getElementById('schedule-assessment-group');
 const scheduledAssessmentList = document.getElementById('scheduled-assessment-list');
 const scheduledAssessmentCount = document.getElementById('scheduled-assessment-count');
 const studentFlagForm = document.getElementById('student-flag-form');
@@ -38,9 +41,22 @@ const assessmentRecordForm = document.getElementById('assessment-record-form');
 const assessmentRecordError = document.getElementById('assessment-record-error');
 const assessmentRecordList = document.getElementById('assessment-record-list');
 const assessmentRecordCount = document.getElementById('assessment-record-count');
+const recordStudentIdInput = document.getElementById('record-student-id');
+const recordLecturerInput = document.getElementById('record-lecturer');
+const recordYearInput = document.getElementById('record-year');
+const recordSemesterInput = document.getElementById('record-semester');
+const recordUnitInput = document.getElementById('record-unit');
+const recordAssessmentTypeInput = document.getElementById('record-assessment-type');
+const recordAssessmentTitleInput = document.getElementById('record-assessment-title');
 const recordAssessmentStatusInput = document.getElementById('record-assessment-status');
 const recordMarkInput = document.getElementById('record-mark');
 const recordOutOfInput = document.getElementById('record-out-of');
+const assessmentCsvInput = document.getElementById('assessment-csv-file');
+const assessmentCsvPreview = document.getElementById('assessment-import-preview');
+const assessmentCsvMessage = document.getElementById('assessment-import-message');
+const assessmentCsvIssues = document.getElementById('assessment-import-issues');
+const importAssessmentCsvButton = document.getElementById('import-assessment-csv');
+const downloadAssessmentTemplateButton = document.getElementById('download-assessment-template');
 const assessmentUnits = ['MATH111', 'MATH112', 'COMP111', 'COMP112', 'SHUM111', 'STAT111', 'PHY111', 'PHY PRAC'];
 let toastTimer;
 let studentFlags = [];
@@ -48,6 +64,7 @@ let studentFlagsLoadError = false;
 let matchedStudentProfile = null;
 let lecturerAssessmentRecords = [];
 let lecturerAssessmentRecordsLoadError = false;
+let assessmentImportRows = null;
 
 function showToast(message) {
   toast.textContent = message;
@@ -105,7 +122,9 @@ function renderStudentProfileLookup() {
   studentProfileLookup.hidden = false;
   studentProfileLookupMessage.hidden = true;
   studentLookupName.textContent = profile.fullName;
-  studentLookupMeta.textContent = `${profile.course || 'Course not set'} · Year ${profile.year || 'not set'}${profile.semester ? ` · ${profile.semester}` : ''}${profile.campus ? ` · ${profile.campus}` : ''}`;
+  const groupCode = campusData.normalizeGroupCode(profile.group);
+  const groupLabel = groupCode === 'all' ? 'Group not set' : `Group ${groupCode}`;
+  studentLookupMeta.textContent = `${profile.course || 'Course not set'} · Year ${profile.year || 'not set'} · ${groupLabel}${profile.semester ? ` · ${profile.semester}` : ''}${profile.campus ? ` · ${profile.campus}` : ''}`;
   studentLookupEmail.textContent = profile.universityEmail;
   studentLookupAlternateEmail.textContent = profile.alternateEmail || '';
   studentLookupAlternateEmail.hidden = !profile.alternateEmail;
@@ -330,7 +349,8 @@ function loadLecturerAssessmentRecords() {
     console.error('Could not load lecturer assessment records.', error);
   }
   assessmentRecordForm.querySelectorAll('input, select, button').forEach((control) => {
-    control.disabled = lecturerAssessmentRecordsLoadError;
+    control.disabled = lecturerAssessmentRecordsLoadError
+      || (control === importAssessmentCsvButton && !assessmentImportRows);
   });
   renderLecturerAssessmentRecords();
   return !lecturerAssessmentRecordsLoadError;
@@ -344,13 +364,162 @@ function updateAssessmentMarkFields() {
   recordOutOfInput.disabled = !isReceived;
 }
 
+function getAssessmentEntryMetadata() {
+  return {
+    lecturer: recordLecturerInput.value.trim(),
+    year: Number(recordYearInput.value),
+    semester: Number(recordSemesterInput.value),
+    unit: recordUnitInput.value,
+    assessmentType: recordAssessmentTypeInput.value,
+    title: recordAssessmentTitleInput.value.trim(),
+  };
+}
+
+function validateAssessmentEntryMetadata() {
+  const fields = [
+    recordLecturerInput,
+    recordYearInput,
+    recordSemesterInput,
+    recordUnitInput,
+    recordAssessmentTypeInput,
+    recordAssessmentTitleInput,
+  ];
+  const invalidField = fields.find((field) => !field.checkValidity());
+  if (invalidField) {
+    invalidField.reportValidity();
+    return false;
+  }
+  return true;
+}
+
+function loadAssessmentEntryPreferences() {
+  const stored = window.localStorage.getItem(assessmentEntryPreferencesStorageKey);
+  if (!stored) return;
+  try {
+    const preferences = JSON.parse(stored);
+    if (!preferences || typeof preferences !== 'object' || Array.isArray(preferences)) {
+      throw new TypeError('Saved assessment entry defaults have an unexpected format.');
+    }
+    if (typeof preferences.lecturer === 'string') recordLecturerInput.value = preferences.lecturer;
+    if (['1', '2', '3', '4'].includes(String(preferences.year))) recordYearInput.value = String(preferences.year);
+    if (['1', '2'].includes(String(preferences.semester))) recordSemesterInput.value = String(preferences.semester);
+    if (assessmentUnits.includes(preferences.unit)) recordUnitInput.value = preferences.unit;
+    if (['CAT', 'Exam'].includes(preferences.assessmentType)) recordAssessmentTypeInput.value = preferences.assessmentType;
+  } catch (error) {
+    console.error('Could not load assessment entry defaults.', error);
+    showToast('Saved lecturer defaults could not be loaded.');
+  }
+}
+
+function saveAssessmentEntryPreferences() {
+  const { lecturer, year, semester, unit, assessmentType } = getAssessmentEntryMetadata();
+  try {
+    window.localStorage.setItem(assessmentEntryPreferencesStorageKey, JSON.stringify({
+      lecturer,
+      year,
+      semester,
+      unit,
+      assessmentType,
+    }));
+  } catch (error) {
+    console.error('Could not save assessment entry defaults.', error);
+    showToast('Could not save lecturer defaults in this browser.');
+  }
+}
+
+function renderAssessmentCsvPreview(message, issues = [], isError = false) {
+  assessmentCsvPreview.hidden = false;
+  assessmentCsvPreview.classList.toggle('is-error', isError);
+  assessmentCsvMessage.textContent = message;
+  assessmentCsvIssues.replaceChildren();
+  issues.slice(0, 8).forEach((issue) => {
+    const item = document.createElement('li');
+    item.textContent = issue;
+    assessmentCsvIssues.append(item);
+  });
+  if (issues.length > 8) {
+    const item = document.createElement('li');
+    item.textContent = `And ${issues.length - 8} more issue${issues.length - 8 === 1 ? '' : 's'}.`;
+    assessmentCsvIssues.append(item);
+  }
+}
+
+function clearAssessmentCsvPreview() {
+  assessmentImportRows = null;
+  assessmentCsvPreview.hidden = true;
+  assessmentCsvPreview.classList.remove('is-error');
+  assessmentCsvMessage.textContent = '';
+  assessmentCsvIssues.replaceChildren();
+  importAssessmentCsvButton.disabled = true;
+}
+
+async function previewAssessmentCsv() {
+  const file = assessmentCsvInput.files[0];
+  clearAssessmentCsvPreview();
+  if (!file) return;
+  try {
+    const result = campusData.parseAssessmentResultsCsv(await file.text());
+    if (result.errors.length > 0) {
+      renderAssessmentCsvPreview(`Fix ${result.errors.length} issue${result.errors.length === 1 ? '' : 's'} in the CSV before importing.`, result.errors, true);
+      return;
+    }
+    assessmentImportRows = result.records;
+    const examples = result.records.slice(0, 5).map((record) => (
+      record.status === 'received'
+        ? `${record.studentId}: ${record.mark} / ${record.outOf}`
+        : `${record.studentId}: ${record.status}`
+    ));
+    renderAssessmentCsvPreview(
+      `${result.records.length} student result${result.records.length === 1 ? '' : 's'} ready to import.`,
+      examples
+    );
+    importAssessmentCsvButton.disabled = false;
+  } catch (error) {
+    console.error('Could not read the selected assessment CSV.', error);
+    renderAssessmentCsvPreview(error instanceof Error ? error.message : 'Could not read this CSV file.', [], true);
+  }
+}
+
+function downloadAssessmentCsvTemplate() {
+  const template = new Blob(['StudentNumber,Mark,OutOf,Status\r\n'], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(template);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'somalink-assessment-results-template.csv';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function isSameAssessmentResult(record, metadata, studentId) {
+  return record.studentId.toLocaleUpperCase() === studentId
+    && Number(record.year) === metadata.year
+    && Number(record.semester) === metadata.semester
+    && record.unit === metadata.unit
+    && record.assessmentType === metadata.assessmentType
+    && record.title === metadata.title;
+}
+
 recordAssessmentStatusInput.addEventListener('change', updateAssessmentMarkFields);
+loadAssessmentEntryPreferences();
+[
+  recordLecturerInput,
+  recordYearInput,
+  recordSemesterInput,
+  recordUnitInput,
+  recordAssessmentTypeInput,
+].forEach((field) => field.addEventListener('change', saveAssessmentEntryPreferences));
+recordLecturerInput.addEventListener('blur', saveAssessmentEntryPreferences);
+assessmentCsvInput.addEventListener('change', previewAssessmentCsv);
+downloadAssessmentTemplateButton.addEventListener('click', downloadAssessmentCsvTemplate);
 updateAssessmentMarkFields();
 loadLecturerAssessmentRecords();
 
 assessmentRecordForm.addEventListener('submit', (event) => {
   event.preventDefault();
   if (!loadLecturerAssessmentRecords()) return;
+  if (!validateAssessmentEntryMetadata()) return;
   const status = recordAssessmentStatusInput.value;
   const mark = status === 'received' ? Number(recordMarkInput.value) : null;
   const outOf = status === 'received' ? Number(recordOutOfInput.value) : null;
@@ -362,33 +531,81 @@ assessmentRecordForm.addEventListener('submit', (event) => {
     recordOutOfInput.setCustomValidity('');
     return;
   }
+  const metadata = getAssessmentEntryMetadata();
   const record = {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-    studentId: document.getElementById('record-student-id').value.trim().toLocaleUpperCase(),
-    lecturer: document.getElementById('record-lecturer').value.trim(),
-    year: Number(document.getElementById('record-year').value),
-    semester: Number(document.getElementById('record-semester').value),
-    unit: document.getElementById('record-unit').value,
-    assessmentType: document.getElementById('record-assessment-type').value,
-    title: document.getElementById('record-assessment-title').value.trim(),
+    studentId: recordStudentIdInput.value.trim().toLocaleUpperCase(),
+    ...metadata,
     status,
     mark,
     outOf,
     createdAt: new Date().toISOString()
   };
-  lecturerAssessmentRecords.push(record);
+  const updatedRecords = [...lecturerAssessmentRecords, record];
   try {
-    window.localStorage.setItem(assessmentRecordsStorageKey, JSON.stringify(lecturerAssessmentRecords));
+    window.localStorage.setItem(assessmentRecordsStorageKey, JSON.stringify(updatedRecords));
   } catch (error) {
-    lecturerAssessmentRecords.pop();
     console.error('Could not save lecturer assessment record.', error);
     showToast('Unable to save this assessment record in this browser.');
     return;
   }
-  assessmentRecordForm.reset();
+  lecturerAssessmentRecords = updatedRecords;
+  saveAssessmentEntryPreferences();
+  recordStudentIdInput.value = '';
+  recordMarkInput.value = '';
+  recordOutOfInput.value = '';
+  recordAssessmentStatusInput.value = 'received';
   updateAssessmentMarkFields();
   renderLecturerAssessmentRecords();
-  showToast('Lecturer assessment record uploaded.');
+  showToast('Assessment result saved.');
+});
+
+importAssessmentCsvButton.addEventListener('click', () => {
+  if (!loadLecturerAssessmentRecords() || !validateAssessmentEntryMetadata()) return;
+  if (!assessmentImportRows || assessmentImportRows.length === 0) {
+    showToast('Choose a valid CSV file before importing results.');
+    return;
+  }
+  const metadata = getAssessmentEntryMetadata();
+  const nextRecords = [...lecturerAssessmentRecords];
+  let addedCount = 0;
+  let updatedCount = 0;
+  const createdAt = new Date().toISOString();
+  assessmentImportRows.forEach((row, index) => {
+    const matchingIndex = nextRecords.findIndex((record) => isSameAssessmentResult(record, metadata, row.studentId));
+    const record = {
+      id: matchingIndex === -1 ? `${Date.now()}-${index}-${Math.random().toString(36).slice(2, 8)}` : nextRecords[matchingIndex].id,
+      studentId: row.studentId,
+      ...metadata,
+      status: row.status,
+      mark: row.mark,
+      outOf: row.outOf,
+      createdAt,
+    };
+    if (matchingIndex === -1) {
+      nextRecords.push(record);
+      addedCount += 1;
+    } else {
+      nextRecords[matchingIndex] = record;
+      updatedCount += 1;
+    }
+  });
+  if (updatedCount > 0 && !window.confirm(`This import will add ${addedCount} new result${addedCount === 1 ? '' : 's'} and update ${updatedCount} existing result${updatedCount === 1 ? '' : 's'} for this assessment. Continue?`)) {
+    return;
+  }
+  try {
+    window.localStorage.setItem(assessmentRecordsStorageKey, JSON.stringify(nextRecords));
+  } catch (error) {
+    console.error('Could not save imported assessment results.', error);
+    showToast('Unable to save all results in this browser. No imported results were applied.');
+    return;
+  }
+  lecturerAssessmentRecords = nextRecords;
+  saveAssessmentEntryPreferences();
+  renderLecturerAssessmentRecords();
+  assessmentCsvInput.value = '';
+  clearAssessmentCsvPreview();
+  showToast(`Saved ${addedCount + updatedCount} results (${addedCount} new, ${updatedCount} updated).`);
 });
 
 loadStudentFlags();
@@ -560,7 +777,9 @@ function renderLessonList() {
     const meta = document.createElement('small');
     const cohort = lesson.course === 'all' ? 'All courses' : lesson.course;
     const year = lesson.year === 'all' ? 'all years' : `Year ${lesson.year}`;
-    meta.textContent = `${lesson.room} · ${lesson.lecturer} · ${cohort} · ${year}`;
+    const group = campusData.normalizeGroupCode(lesson.group);
+    const groupLabel = group === 'all' ? 'all groups' : `Group ${group}`;
+    meta.textContent = `${lesson.room} · ${lesson.lecturer} · ${cohort} · ${year} · ${groupLabel}`;
     details.append(unit, topic, meta);
 
     const cancel = document.createElement('button');
@@ -602,7 +821,9 @@ function renderScheduledAssessmentList() {
     const details = document.createElement('small');
     const course = assessment.course === 'all' ? 'All courses' : assessment.course;
     const year = assessment.year === 'all' ? 'all years' : `Year ${assessment.year}`;
-    details.textContent = `${campusData.formatDate(assessment.date)} · ${campusData.formatTime(assessment.startTime)}–${campusData.formatTime(assessment.endTime)} · ${course}, ${year} · ${assessment.lecturer}`;
+    const group = campusData.normalizeGroupCode(assessment.group);
+    const groupLabel = group === 'all' ? 'all groups' : `Group ${group}`;
+    details.textContent = `${campusData.formatDate(assessment.date)} · ${campusData.formatTime(assessment.startTime)}–${campusData.formatTime(assessment.endTime)} · ${course}, ${year}, ${groupLabel} · ${assessment.lecturer}`;
     copy.append(title, details);
     const cancel = document.createElement('button');
     cancel.type = 'button';
@@ -675,7 +896,6 @@ function saveLesson(lesson) {
   renderVenueAvailability();
   renderLessonList();
   renderVenueFilters();
-  renderScheduledAssessmentList();
   lessonForm.reset();
   lessonDateInput.value = tomorrowValue;
   lessonYearInput.disabled = false;
@@ -717,6 +937,7 @@ assessmentScheduleForm.addEventListener('submit', (event) => {
     lecturer: document.getElementById('schedule-assessment-lecturer').value.trim(),
     course: assessmentScheduleCourseInput.value,
     year: assessmentScheduleYearInput.value,
+    group: campusData.normalizeGroupCode(assessmentScheduleGroupInput.value),
     date,
     startTime,
     endTime,
@@ -812,6 +1033,7 @@ lessonForm.addEventListener('submit', (event) => {
     endTime,
     course,
     year,
+    group: campusData.normalizeGroupCode(lessonGroupInput.value),
     status: 'scheduled',
   });
 });

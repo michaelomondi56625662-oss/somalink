@@ -43,7 +43,7 @@
 
         <section class="view is-active lecturer-page">
           <div class="page-heading heading-with-action">
-            <div><p class="eyebrow">ROOMS &amp; CLASS SCHEDULE</p><h1>Plan ahead for class.</h1><p class="page-description">Check venue availability, reserve a room, and alert the affected course and year.</p></div>
+            <div><p class="eyebrow">ROOMS &amp; CLASS SCHEDULE</p><h1>Plan ahead for class.</h1><p class="page-description">Check venue availability, reserve a room, and alert the affected course, year, and group.</p></div>
             <button class="button button-primary" id="plan-lesson" type="button">＋ Plan a lesson</button>
           </div>
 
@@ -65,7 +65,7 @@
 
           <section class="lecturer-bookings student-followup-panel" aria-labelledby="assessment-schedule-heading">
             <div class="section-heading">
-              <div><span class="section-kicker">STUDENT REMINDERS</span><h2 id="assessment-schedule-heading">Schedule a CAT or exam</h2><p>Upcoming assessments appear as live countdowns for the selected student cohort.</p></div>
+              <div><span class="section-kicker">STUDENT REMINDERS</span><h2 id="assessment-schedule-heading">Schedule a CAT or exam</h2><p>Upcoming assessments appear as live countdowns for the selected course, year, and group.</p></div>
             </div>
             <form id="assessment-schedule-form" class="flag-form">
               <div class="form-grid">
@@ -80,6 +80,7 @@
                 <div><label for="schedule-assessment-course">Notify course</label><select id="schedule-assessment-course"><option value="BSc Computer Science">BSc Computer Science</option><option value="BSc Mathematics">BSc Mathematics</option><option value="BSc Education">BSc Education</option><option value="all">All courses</option></select></div>
                 <div><label for="schedule-assessment-year">Year</label><select id="schedule-assessment-year"><option value="1">Year 1</option><option value="2">Year 2</option><option value="3">Year 3</option><option value="4">Year 4</option><option value="all">All years</option></select></div>
               </div>
+              <div><label for="schedule-assessment-group">Notify group</label><input id="schedule-assessment-group" type="text" maxlength="20" value="all" placeholder="e.g. A4 or all" required><small>Use the exact group code from student profiles; enter “all” to include every group.</small></div>
               <div class="form-grid">
                 <div><label for="schedule-assessment-date">Assessment date</label><input id="schedule-assessment-date" type="date" required></div>
                 <div><label for="schedule-assessment-start">Start time</label><input id="schedule-assessment-start" type="time" value="09:00" required></div>
@@ -138,15 +139,12 @@
 
           <section class="lecturer-bookings student-followup-panel" aria-labelledby="assessment-upload-heading">
             <div class="section-heading">
-              <div><span class="section-kicker">ASSESSMENT RECORDS</span><h2 id="assessment-upload-heading">Upload CAT or exam result</h2><p>Lecturer-entered records appear read-only in the student’s Privacy tab.</p></div>
+              <div><span class="section-kicker">ASSESSMENT RECORDS</span><h2 id="assessment-upload-heading">Upload CAT or exam results</h2><p>Set the assessment details once, then add a single student or import a class list. Results appear in each student’s read-only Privacy tab.</p></div>
             </div>
             <p class="lecturer-notice"><strong>Prototype privacy note.</strong> Records are stored in this browser only. The lecturer workspace is not authenticated; use demo data only.</p>
             <p id="assessment-record-error" class="form-error" role="alert" hidden>Saved assessment records could not be loaded. Uploading is disabled to avoid overwriting them.</p>
             <form id="assessment-record-form" class="flag-form">
-              <div class="form-grid">
-                <div><label for="record-student-id">Student number</label><input id="record-student-id" type="text" maxlength="40" autocomplete="off" required></div>
-                <div><label for="record-lecturer">Lecturer name</label><input id="record-lecturer" type="text" maxlength="80" required></div>
-              </div>
+              <div><label for="record-lecturer">Lecturer name</label><input id="record-lecturer" type="text" maxlength="80" required></div>
               <div class="form-grid">
                 <div><label for="record-year">Academic year</label><select id="record-year" required><option value="1">Year 1</option><option value="2">Year 2</option><option value="3">Year 3</option><option value="4">Year 4</option></select></div>
                 <div><label for="record-semester">Semester</label><select id="record-semester" required><option value="1">Semester 1</option><option value="2">Semester 2</option></select></div>
@@ -155,15 +153,36 @@
                 <div><label for="record-unit">Unit</label><select id="record-unit" required><option>MATH111</option><option>MATH112</option><option>COMP111</option><option>COMP112</option><option>SHUM111</option><option>STAT111</option><option>PHY111</option><option>PHY PRAC</option></select></div>
                 <div><label for="record-assessment-type">Assessment type</label><select id="record-assessment-type" required><option>CAT</option><option>Exam</option></select></div>
               </div>
-              <div class="form-grid">
-                <div><label for="record-assessment-title">Assessment name</label><input id="record-assessment-title" type="text" maxlength="80" placeholder="e.g. CAT 1 or End-semester exam" required></div>
-                <div><label for="record-assessment-status">Result</label><select id="record-assessment-status" required><option value="received">Mark received</option><option value="awaiting">Mark missing</option><option value="missed">Missed assessment</option></select></div>
+              <div><label for="record-assessment-title">Assessment name</label><input id="record-assessment-title" type="text" maxlength="80" placeholder="e.g. CAT 1 or End-semester exam" required></div>
+              <div class="assessment-single-entry">
+                <h3>Enter one student’s result</h3>
+                <div class="form-grid">
+                  <div><label for="record-student-id">Student number</label><input id="record-student-id" type="text" maxlength="40" autocomplete="off" required></div>
+                  <div><label for="record-assessment-status">Result</label><select id="record-assessment-status" required><option value="received">Mark received</option><option value="awaiting">Mark missing</option><option value="missed">Missed assessment</option></select></div>
+                </div>
+                <div class="form-grid">
+                  <div><label for="record-mark">Mark</label><input id="record-mark" type="number" min="0" step="0.01"></div>
+                  <div><label for="record-out-of">Out of</label><input id="record-out-of" type="number" min="0.01" step="0.01"></div>
+                </div>
+                <button class="button button-primary" type="submit">Save one result</button>
               </div>
-              <div class="form-grid">
-                <div><label for="record-mark">Mark</label><input id="record-mark" type="number" min="0" step="0.01"></div>
-                <div><label for="record-out-of">Out of</label><input id="record-out-of" type="number" min="0.01" step="0.01"></div>
+              <div class="assessment-import-panel">
+                <div class="assessment-import-heading">
+                  <div><h3>Import a class list</h3><p>Download the CSV template, fill one student per row in Excel or another spreadsheet, then save it as CSV and select it here.</p></div>
+                  <button class="button button-secondary" id="download-assessment-template" type="button">Download CSV template</button>
+                </div>
+                <div class="assessment-import-file">
+                  <label for="assessment-csv-file">Completed results CSV</label>
+                  <input id="assessment-csv-file" type="file" accept=".csv,text/csv">
+                  <small>Required columns: StudentNumber, Mark, OutOf. Optional Status values: received, awaiting, or missed. Leave status blank to infer received/awaiting from the mark. Format student numbers as text in the spreadsheet to preserve leading zeroes.</small>
+                </div>
+                <div id="assessment-import-preview" class="assessment-import-preview" role="status" aria-live="polite" hidden>
+                  <p id="assessment-import-message"></p>
+                  <ul id="assessment-import-issues"></ul>
+                </div>
+                <button class="button button-primary" id="import-assessment-csv" type="button" disabled>Import all results</button>
+                <small class="assessment-import-note">A repeated student number for this same unit and assessment updates that result instead of creating a duplicate.</small>
               </div>
-              <button class="button button-primary" type="submit">Upload assessment record</button>
             </form>
             <div class="assessment-list-heading"><h3>Recently uploaded</h3><span id="assessment-record-count">0 records</span></div>
             <div id="assessment-record-list" class="assessment-list"></div>
@@ -196,10 +215,11 @@
         <label for="lesson-topic">Lesson topic</label><textarea id="lesson-topic" maxlength="160" placeholder="What will be taught?" required></textarea>
         <label for="lesson-room">Venue</label><select id="lesson-room" required><option value="" selected disabled>Choose a venue</option></select>
         <div class="form-row"><div><label for="lesson-course">Notify course</label><select id="lesson-course"><option value="BSc Computer Science">BSc Computer Science</option><option value="BSc Mathematics">BSc Mathematics</option><option value="BSc Education">BSc Education</option><option value="all">All courses</option></select></div><div><label for="lesson-year">Year</label><select id="lesson-year"><option value="1">Year 1</option><option value="2">Year 2</option><option value="3">Year 3</option><option value="4">Year 4</option><option value="all">All years</option></select></div></div>
+        <label for="lesson-group">Notify group</label><input id="lesson-group" type="text" maxlength="20" value="all" placeholder="e.g. A4 or all" required>
         <label for="lesson-lecturer">Lecturer</label><input id="lesson-lecturer" type="text" placeholder="Lecturer name" required>
         <label for="lesson-date">Lesson date</label><input id="lesson-date" type="date" required>
         <div class="form-row"><div><label for="lesson-start">Start time</label><input id="lesson-start" type="time" value="10:00" required></div><div><label for="lesson-end">End time</label><input id="lesson-end" type="time" value="11:00" required></div></div>
-        <p class="modal-hint">Overlapping bookings for the same room are blocked. Notices are demo-only and stored in this browser.</p>
+        <p class="modal-hint">Use the same group code students save on their profiles (e.g. A4); enter “all” for every group. Overlapping room bookings are blocked.</p>
         <button class="button button-primary button-full" type="submit">Schedule and notify students <span>→</span></button>
       </form>
     </dialog>

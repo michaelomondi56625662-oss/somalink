@@ -333,6 +333,23 @@ h1 { margin: 0 0 7px; color: var(--uoe-blue); font-family: Manrope, sans-serif; 
 .flag-form input, .flag-form select, .flag-form textarea { width: 100%; min-height: 38px; padding: 0 10px; border: 1px solid rgb(0 0 51 / 14%); border-radius: 7px; background: white; color: var(--uoe-blue-deep); font: inherit; font-size: 9px; }
 .flag-form textarea { min-height: 74px; padding: 9px 10px; resize: vertical; }
 .flag-form .form-grid { margin: 0; }
+.assessment-single-entry { display: grid; gap: 10px; padding: 12px; border: 1px solid rgb(0 0 51 / 14%); border-radius: 8px; background: rgb(0 0 51 / 2%); }
+.assessment-single-entry h3, .assessment-import-heading h3 { margin: 0 0 4px; color: var(--uoe-blue-deep); font-family: Manrope, sans-serif; font-size: 11px; }
+.assessment-single-entry > button { justify-self: start; }
+.assessment-import-panel { display: grid; gap: 11px; padding: 13px; border: 1px solid rgb(222 184 135 / 55%); border-radius: 8px; background: rgb(222 184 135 / 8%); }
+.assessment-import-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.assessment-import-heading p, .assessment-import-note { margin: 0; color: rgb(0 0 51 / 86%); font-size: 8px; line-height: 1.5; }
+.assessment-import-heading .button { flex: 0 0 auto; }
+.assessment-import-file label { display: block; margin-bottom: 5px; color: var(--uoe-blue-deep); font-size: 9px; font-weight: 700; }
+.assessment-import-file input { min-height: 42px; padding: 7px; background: white; }
+.assessment-import-file small { display: block; margin-top: 5px; color: rgb(0 0 51 / 86%); font-size: 7px; line-height: 1.5; }
+.assessment-import-preview { padding: 9px 10px; border: 1px solid rgb(0 0 51 / 14%); border-radius: 7px; background: white; color: var(--uoe-blue-deep); font-size: 8px; line-height: 1.5; }
+.assessment-import-preview[hidden] { display: none; }
+.assessment-import-preview.is-error { border-color: rgb(222 184 135 / 70%); background: rgb(222 184 135 / 12%); }
+.assessment-import-preview p { margin: 0; font-weight: 700; }
+.assessment-import-preview ul { display: grid; gap: 3px; padding-left: 17px; margin: 6px 0 0; }
+.assessment-import-note { font-size: 7px; }
+.assessment-import-panel > button { justify-self: start; }
 .student-flags-section { padding-top: 15px; margin-top: 15px; border-top: 1px solid rgb(0 0 51 / 14%); }
 .student-flag-record { align-items: flex-start; }
 .student-flag-record.is-unread { border-left: 3px solid rgb(222 184 135 / 60%); }
@@ -596,6 +613,8 @@ h1 { margin: 0 0 7px; color: var(--uoe-blue); font-family: Manrope, sans-serif; 
   .availability { grid-column: 2; }
   .lecturer-card > button { grid-column: 2; width: 100%; }
   .form-grid { grid-template-columns: 1fr; }
+  .assessment-import-heading { flex-direction: column; }
+  .assessment-import-heading .button, .assessment-single-entry > button, .assessment-import-panel > button { width: 100%; }
   .assessment-unit-grid { grid-template-columns: 1fr; }
   .venue-tools { align-items: stretch; flex-direction: column; }
   .venue-tools .filter-select select { width: 100%; }
