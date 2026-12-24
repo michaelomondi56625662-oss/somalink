@@ -14,6 +14,8 @@ const lessonDateInput = document.getElementById('lesson-date');
 const lessonCourseInput = document.getElementById('lesson-course');
 const lessonYearInput = document.getElementById('lesson-year');
 const lessonGroupInput = document.getElementById('lesson-group');
+const lessonStartInput = document.getElementById('lesson-start');
+const lessonEndInput = document.getElementById('lesson-end');
 const assessmentScheduleForm = document.getElementById('assessment-schedule-form');
 const assessmentScheduleDateInput = document.getElementById('schedule-assessment-date');
 const assessmentScheduleCourseInput = document.getElementById('schedule-assessment-course');
@@ -686,16 +688,6 @@ campusData.venueGroups.forEach((group) => {
       card.append(cardHeader, schedule, bookButton);
       cards.append(card);
 
-      const option = document.createElement('option');
-      option.value = venue;
-      option.textContent = venue;
-      let optionGroup = lessonRoomInput.querySelector(`optgroup[label="${group.title}"]`);
-      if (!optionGroup) {
-        optionGroup = document.createElement('optgroup');
-        optionGroup.label = group.title;
-        lessonRoomInput.append(optionGroup);
-      }
-      optionGroup.append(option);
     });
     subgroupElement.append(cards);
     content.append(subgroupElement);
@@ -703,6 +695,60 @@ campusData.venueGroups.forEach((group) => {
   details.append(summary, content);
   venueList.append(details);
 });
+
+function findLessonRoomConflict(room, date, startTime, endTime) {
+  return classSchedule.lessons.find((lesson) => (
+    lesson.status !== 'cancelled'
+    && lesson.room === room
+    && lesson.date === date
+    && startTime < lesson.endTime
+    && lesson.startTime < endTime
+  ));
+}
+
+function renderLessonRoomOptions(preferredRoom) {
+  const selectedRoom = preferredRoom === undefined ? lessonRoomInput.value : preferredRoom;
+  const date = lessonDateInput.value;
+  const startTime = lessonStartInput.value;
+  const endTime = lessonEndInput.value;
+  const hasValidTimeRange = Boolean(date && startTime && endTime && startTime < endTime);
+  const availableRooms = new Set();
+  lessonRoomInput.replaceChildren();
+
+  const placeholder = document.createElement('option');
+  placeholder.value = '';
+  placeholder.disabled = true;
+  placeholder.selected = true;
+  lessonRoomInput.append(placeholder);
+
+  campusData.venueGroups.forEach((group) => {
+    const availableInGroup = group.subgroups
+      .flatMap((subgroup) => subgroup.venues)
+      .filter((venue) => !hasValidTimeRange || !findLessonRoomConflict(venue, date, startTime, endTime));
+    if (availableInGroup.length === 0) return;
+
+    const optionGroup = document.createElement('optgroup');
+    optionGroup.label = group.title;
+    availableInGroup.forEach((venue) => {
+      const option = document.createElement('option');
+      option.value = venue;
+      option.textContent = venue;
+      optionGroup.append(option);
+      availableRooms.add(venue);
+    });
+    lessonRoomInput.append(optionGroup);
+  });
+
+  if (selectedRoom && !availableRooms.has(selectedRoom)) {
+    placeholder.textContent = `${selectedRoom} is booked during this time — choose another`;
+  } else if (availableRooms.size === 0) {
+    placeholder.textContent = 'No venues available for this date and time';
+  } else {
+    placeholder.textContent = 'Choose a venue';
+  }
+  if (selectedRoom && availableRooms.has(selectedRoom)) lessonRoomInput.value = selectedRoom;
+  else lessonRoomInput.value = '';
+}
 
 function renderVenueAvailability() {
   const date = venueDateInput.value;
@@ -864,7 +910,7 @@ function renderVenueFilters() {
 }
 
 function openLessonDialog(room) {
-  if (room) lessonRoomInput.value = room;
+  renderLessonRoomOptions(room);
   lessonDialog.showModal();
 }
 
@@ -898,6 +944,7 @@ function saveLesson(lesson) {
   renderVenueFilters();
   lessonForm.reset();
   lessonDateInput.value = tomorrowValue;
+  renderLessonRoomOptions();
   lessonYearInput.disabled = false;
   lessonDialog.close();
   showToast('Lesson scheduled. A notice was saved for the selected student cohort.');
@@ -980,6 +1027,10 @@ lessonCourseInput.addEventListener('change', () => {
   }
 });
 
+[lessonDateInput, lessonStartInput, lessonEndInput].forEach((input) => {
+  input.addEventListener('change', () => renderLessonRoomOptions());
+});
+
 lessonForm.addEventListener('submit', (event) => {
   event.preventDefault();
   const unit = document.getElementById('lesson-unit').value.trim();
@@ -993,6 +1044,10 @@ lessonForm.addEventListener('submit', (event) => {
   const year = lessonYearInput.value;
   const currentDate = campusData.localDateValue(new Date());
 
+  if (!room) {
+    showToast('Choose an available venue for the lesson.');
+    return;
+  }
   if (startTime >= endTime) {
     showToast('Choose an end time later than the lesson start.');
     return;
@@ -1010,13 +1065,7 @@ lessonForm.addEventListener('submit', (event) => {
     }
   }
 
-  const conflict = classSchedule.lessons.find((lesson) => (
-    lesson.status !== 'cancelled'
-    && lesson.room === room
-    && lesson.date === date
-    && startTime < lesson.endTime
-    && lesson.startTime < endTime
-  ));
+  const conflict = findLessonRoomConflict(room, date, startTime, endTime);
   if (conflict) {
     showToast(`${room} is already booked from ${campusData.formatTime(conflict.startTime)} to ${campusData.formatTime(conflict.endTime)}.`);
     return;
@@ -1056,6 +1105,7 @@ function cancelLesson(id) {
   }
   renderVenueAvailability();
   renderLessonList();
+  renderLessonRoomOptions();
   showToast('Lesson cancelled. A notice was saved for the affected cohort.');
 }
 
@@ -1131,6 +1181,7 @@ window.addEventListener('storage', (event) => {
     renderVenueAvailability();
     renderLessonList();
     renderVenueFilters();
+    renderLessonRoomOptions();
   }
   if (event.key === studentFlagsStorageKey) {
     loadStudentFlags();
@@ -1143,3 +1194,4 @@ renderVenueAvailability();
 renderLessonList();
 renderScheduledAssessmentList();
 renderStudentFlags();
+renderLessonRoomOptions();
