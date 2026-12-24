@@ -6,9 +6,10 @@ An academic prototype for mutual collaboration between students and lecturers at
 
 - University of Eldoret palette: BurlyWood brown `#DEB887`, navy `#000033`, and white `#FFFFFF`
 - Student identity profile with required name, student admission number, personal email address, photo, and class group; optional alternate email and academic details are shown in lecturer lookup
-- Urgent alerts at home tab, live countdown buttons for lessons, CATs, and exams, pinned notices, and a searchable venue directory
+- Urgent alerts at home tab, an urgency-colored countdown circle for the nearest lesson, live countdown buttons for lessons, CATs, and exams, pinned notices, and a searchable venue directory
 - Sponsored ad previews for study-abroad support, mobile data and WiFi, electronics, bootcamps, and student computer packages
 - A separate lecturer workspace for date-specific room availability, lesson and assessment scheduling, and hiding rooms booked during the selected lesson time until the booking is cancelled
+- CAT and exam schedules require at least two different invigilators
 - Student-facing cohort notices for scheduled or cancelled lessons, filtered by course, year, and class group
 - Read-only assessment journey by year and unit; lecturers upload CAT/exam marks and missed assessments
 - Bulk CAT/exam result import from a downloadable CSV template, with row validation and duplicate-result updates

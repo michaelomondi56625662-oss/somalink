@@ -203,11 +203,17 @@ window.SomalinkCampus = {
     if (!assessment || typeof assessment.date !== 'string') return false;
     const dateParts = assessment.date.split('-').map(Number);
     const date = new Date(dateParts[0], dateParts[1] - 1, dateParts[2]);
+    const hasValidInvigilators = assessment.invigilators === undefined
+      ? typeof assessment.lecturer === 'string'
+      : Array.isArray(assessment.invigilators)
+        && assessment.invigilators.length >= 2
+        && assessment.invigilators.every((name) => typeof name === 'string' && name.trim())
+        && new Set(assessment.invigilators.map((name) => name.trim().toLocaleLowerCase())).size >= 2;
     return typeof assessment.id === 'string'
       && ['CAT', 'Exam'].includes(assessment.assessmentType)
       && typeof assessment.title === 'string'
       && typeof assessment.unit === 'string'
-      && typeof assessment.lecturer === 'string'
+      && hasValidInvigilators
       && /^\d{4}-\d{2}-\d{2}$/.test(assessment.date)
       && date.getFullYear() === dateParts[0]
       && date.getMonth() === dateParts[1] - 1

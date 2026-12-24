@@ -158,8 +158,11 @@ h1 { margin: 0 0 7px; color: var(--uoe-blue); font-family: Manrope, sans-serif; 
 }
 .countdown-art { position: relative; width: 155px; height: 168px; flex: 0 0 auto; }
 .countdown-ring { position: absolute; top: 29px; left: 34px; z-index: 2; display: grid; width: 110px; height: 110px; place-content: center; border: 1px solid rgb(255 255 255 / 55%); border-radius: 50%; background: rgb(255 255 255 / 92%); text-align: center; box-shadow: 0 12px 30px rgb(0 0 51 / 18%); }
+.countdown-ring[data-urgency="green"], .countdown-ring[data-urgency="live"] { border-color: #9ac9a5; background: #f0f8f2; color: #225c30; }
+.countdown-ring[data-urgency="orange"] { border-color: #e6bd77; background: #fff7e9; color: #82530a; }
+.countdown-ring[data-urgency="red"] { border-color: #df8d89; background: #fff0ef; color: #8d2722; animation: reminder-countdown-pulse .8s ease-in-out infinite alternate; }
 .countdown-ring strong { font-family: Manrope, sans-serif; font-size: 31px; line-height: 1; }
-.countdown-ring small { margin-top: 4px; color: rgb(0 0 51 / 86%); font-size: 8px; font-weight: 700; letter-spacing: 1.3px; }
+.countdown-ring small { margin-top: 4px; color: currentColor; font-size: 8px; font-weight: 700; letter-spacing: 1.3px; }
 .orbit { position: absolute; border: 1px solid rgb(255 255 255 / 28%); border-radius: 50%; }
 .orbit-one { width: 150px; height: 150px; left: -60px; bottom: -58px; }
 .orbit-two { width: 95px; height: 95px; right: -20px; top: -40px; }
@@ -272,6 +275,9 @@ h1 { margin: 0 0 7px; color: var(--uoe-blue); font-family: Manrope, sans-serif; 
 .urgency-red > span { background: #c83d36; }
 @keyframes reminder-countdown-pulse { to { border-color: #c83d36; background: #ffd9d6; box-shadow: 0 0 0 3px rgb(200 61 54 / 16%); } }
 @keyframes reminder-card-pulse { to { border-color: #c83d36; background: #ffd9d6; } }
+@media (prefers-reduced-motion: reduce) {
+  .countdown-ring[data-urgency="red"] { animation: none; }
+}
 .next-class-card.has-no-next-class .countdown-art,
 .next-class-card.has-no-next-class .map-button { display: none; }
 

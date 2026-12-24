@@ -519,6 +519,8 @@ function updateHomeCountdowns(now = new Date()) {
     const remaining = new Date(`${nextHomeLesson.date}T${nextHomeLesson.startTime}:00`) - now;
     const countdown = document.getElementById('countdown');
     const unit = document.getElementById('countdown-unit');
+    const countdownRing = document.getElementById('countdown-ring');
+    countdownRing.dataset.urgency = remaining <= 0 ? 'live' : getReminderUrgency(remaining);
     if (remaining <= 0) {
       countdown.textContent = 'NOW';
       unit.textContent = 'LIVE';
@@ -532,6 +534,8 @@ function updateHomeCountdowns(now = new Date()) {
       countdown.textContent = String(Math.max(1, Math.ceil(remaining / 60000)));
       unit.textContent = 'MIN';
     }
+  } else {
+    document.getElementById('countdown-ring').removeAttribute('data-urgency');
   }
   if (shouldRerender) renderHomeReminders();
 }
@@ -572,7 +576,12 @@ function renderHomeReminders() {
         ? 'Tomorrow'
         : campusData.formatDate(item.date);
     const venue = event.kind === 'lesson' ? ` · ${item.room}` : '';
-    details.textContent = `${dateLabel} · ${campusData.formatTime(item.startTime)}–${campusData.formatTime(item.endTime)}${venue} · ${item.lecturer}`;
+    const contact = event.kind === 'lesson'
+      ? item.lecturer
+      : Array.isArray(item.invigilators)
+        ? `Invigilators: ${item.invigilators.join(', ')}`
+        : item.lecturer;
+    details.textContent = `${dateLabel} · ${campusData.formatTime(item.startTime)}–${campusData.formatTime(item.endTime)}${venue} · ${contact}`;
     const countdown = document.createElement('span');
     countdown.className = 'event-reminder-countdown';
     countdown.textContent = event.startsAt <= now ? 'In progress' : formatReminderCountdown(event.startsAt - now);

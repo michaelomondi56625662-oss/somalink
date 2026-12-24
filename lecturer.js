@@ -869,7 +869,10 @@ function renderScheduledAssessmentList() {
     const year = assessment.year === 'all' ? 'all years' : `Year ${assessment.year}`;
     const group = campusData.normalizeGroupCode(assessment.group);
     const groupLabel = group === 'all' ? 'all groups' : `Group ${group}`;
-    details.textContent = `${campusData.formatDate(assessment.date)} · ${campusData.formatTime(assessment.startTime)}–${campusData.formatTime(assessment.endTime)} · ${course}, ${year}, ${groupLabel} · ${assessment.lecturer}`;
+    const invigilators = Array.isArray(assessment.invigilators)
+      ? `Invigilators: ${assessment.invigilators.join(', ')}`
+      : assessment.lecturer;
+    details.textContent = `${campusData.formatDate(assessment.date)} · ${campusData.formatTime(assessment.startTime)}–${campusData.formatTime(assessment.endTime)} · ${course}, ${year}, ${groupLabel} · ${invigilators}`;
     copy.append(title, details);
     const cancel = document.createElement('button');
     cancel.type = 'button';
@@ -961,12 +964,25 @@ assessmentScheduleCourseInput.addEventListener('change', () => {
   }
 });
 
+function getAssessmentInvigilators(value) {
+  const names = value.split(/[\r\n,;]+/).map((name) => name.trim().replace(/\s+/g, ' ')).filter(Boolean);
+  return [...new Map(names.map((name) => [name.toLocaleLowerCase(), name])).values()];
+}
+
 assessmentScheduleForm.addEventListener('submit', (event) => {
   event.preventDefault();
   const date = assessmentScheduleDateInput.value;
   const startTime = document.getElementById('schedule-assessment-start').value;
   const endTime = document.getElementById('schedule-assessment-end').value;
+  const invigilatorInput = document.getElementById('schedule-assessment-invigilators');
+  const invigilators = getAssessmentInvigilators(invigilatorInput.value);
   const currentDate = campusData.localDateValue(new Date());
+  if (invigilators.length < 2) {
+    invigilatorInput.setCustomValidity('Enter at least two different invigilators.');
+    invigilatorInput.reportValidity();
+    invigilatorInput.setCustomValidity('');
+    return;
+  }
   if (startTime >= endTime) {
     showToast('Choose an end time later than the assessment start.');
     return;
@@ -981,7 +997,7 @@ assessmentScheduleForm.addEventListener('submit', (event) => {
     assessmentType: document.getElementById('schedule-assessment-type').value,
     title: document.getElementById('schedule-assessment-title').value.trim(),
     unit: document.getElementById('schedule-assessment-unit').value.trim(),
-    lecturer: document.getElementById('schedule-assessment-lecturer').value.trim(),
+    invigilators,
     course: assessmentScheduleCourseInput.value,
     year: assessmentScheduleYearInput.value,
     group: campusData.normalizeGroupCode(assessmentScheduleGroupInput.value),
