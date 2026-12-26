@@ -397,6 +397,19 @@ function isProfilePictureUrl(value) {
       || /^https:\/\/firebasestorage\.googleapis\.com\//.test(value));
 }
 
+function getProfilePictureType(file) {
+  const supportedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+  if (supportedTypes.includes(file.type)) return file.type;
+  const extensionTypes = {
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg',
+    png: 'image/png',
+    webp: 'image/webp',
+  };
+  const extension = file.name.split('.').pop().toLocaleLowerCase();
+  return extensionTypes[extension] || '';
+}
+
 function studentProfileDocumentId(studentId) {
   return encodeURIComponent(studentId.trim().toLocaleUpperCase());
 }
@@ -456,7 +469,7 @@ function applyStudentProfile(profile) {
   profilePictureData = isProfilePictureUrl(profile.profilePicture)
     ? profile.profilePicture
     : '';
-  studentPictureInput.required = !profilePictureData;
+  studentPictureInput.required = false;
   renderStudentProfile();
 }
 
@@ -479,20 +492,7 @@ function renderStudentProfile() {
   else profilePicturePreview.textContent = studentInitials(fullName);
 }
 
-function readProfilePicture(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.addEventListener('load', () => {
-      if (typeof reader.result !== 'string') {
-        reject(new TypeError('The selected profile photo could not be read.'));
-        return;
-      }
-      resolve(reader.result);
-    });
-    reader.addEventListener('error', () => reject(reader.error || new Error('The selected profile photo could not be read.')));
-    reader.readAsDataURL(file);
-  });
-}
+
 
 async function loadStudentProfileFromCloud() {
   const studentId = studentIdInput.value.trim();
@@ -1195,8 +1195,7 @@ document.getElementById('question-form').addEventListener('submit', (event) => {
 studentPictureInput.addEventListener('change', () => {
   const file = studentPictureInput.files[0];
   if (!file) return;
-  const supportedTypes = ['image/jpeg', 'image/png', 'image/webp'];
-  if (!supportedTypes.includes(file.type) || file.size > 1024 * 1024) {
+  if (!getProfilePictureType(file) || file.size > 1024 * 1024) {
     studentPictureInput.setCustomValidity('Choose a JPG, PNG, or WebP photo no larger than 1 MB.');
     studentPictureInput.reportValidity();
     studentPictureInput.value = '';
@@ -1241,22 +1240,17 @@ document.getElementById('profile-form').addEventListener('submit', async (event)
     profileFormError.hidden = false;
     return;
   }
-  let savedPicture = profilePictureData;
   const selectedPicture = studentPictureInput.files[0];
-  if (selectedPicture) {
-    try {
-      savedPicture = await readProfilePicture(selectedPicture);
-    } catch (error) {
-      console.error('Could not read the student profile photo.', error);
-      profileFormError.textContent = 'The selected profile photo could not be read. Choose another image and try again.';
-      profileFormError.hidden = false;
-      return;
-    }
-  }
-  if (!savedPicture) {
-    profileFormError.textContent = 'Choose a profile photo before saving your student profile.';
+  const pictureType = selectedPicture ? getProfilePictureType(selectedPicture) : '';
+  if (selectedPicture && (!pictureType || selectedPicture.size > 1024 * 1024)) {
+    profileFormError.textContent = 'Choose a JPG, PNG, or WebP photo no larger than 1 MB.';
     profileFormError.hidden = false;
-    studentPictureInput.reportValidity();
+    return;
+  }
+  if (!selectedPicture && !profilePictureData) {
+    profileFormError.textContent = 'Select a JPG, PNG, or WebP profile photo before saving.';
+    profileFormError.hidden = false;
+    studentPictureInput.focus();
     return;
   }
   const firebase = window.SomalinkFirebase;
@@ -1267,17 +1261,17 @@ document.getElementById('profile-form').addEventListener('submit', async (event)
   }
   const studentId = studentIdInput.value.trim();
   const photoPath = `student-profile-photos/${studentProfileDocumentId(studentId)}`;
-  let cloudPictureUrl = savedPicture;
+  let cloudPictureUrl = profilePictureData;
   try {
     if (selectedPicture) {
       const photoRef = firebase.storageApi.ref(firebase.storage, photoPath);
       const uploaded = await firebase.storageApi.uploadBytes(photoRef, selectedPicture, {
-        contentType: selectedPicture.type,
+        contentType: pictureType,
       });
       cloudPictureUrl = await firebase.storageApi.getDownloadURL(uploaded.ref);
-    } else if (/^data:image\/(?:jpeg|png|webp);base64,/.test(savedPicture)) {
+    } else if (/^data:image\/(?:jpeg|png|webp);base64,/.test(profilePictureData)) {
       const photoRef = firebase.storageApi.ref(firebase.storage, photoPath);
-      const uploaded = await firebase.storageApi.uploadString(photoRef, savedPicture, 'data_url');
+      const uploaded = await firebase.storageApi.uploadString(photoRef, profilePictureData, 'data_url');
       cloudPictureUrl = await firebase.storageApi.getDownloadURL(uploaded.ref);
     }
   } catch (error) {
