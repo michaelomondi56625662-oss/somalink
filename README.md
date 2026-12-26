@@ -9,6 +9,7 @@ An academic prototype for mutual collaboration between students and lecturers at
 - Urgent alerts at home tab, an urgency-colored countdown circle for the nearest lesson, live countdown buttons for lessons, CATs, and exams, pinned notices, and a searchable venue directory
 - Sponsored ad previews for study-abroad support, mobile data and WiFi, electronics, bootcamps, and student computer packages
 - A separate lecturer workspace for date-specific room availability, lesson and assessment scheduling, and hiding rooms booked during the selected lesson time until the booking is cancelled
+- A saved lecturer account profile with name, staff number, university email, and assigned unit, used to prefill lecturer details in the lecturer workspace
 - CAT and exam schedules require at least two different invigilators
 - Student-facing cohort notices for scheduled or cancelled lessons, filtered by course, year, and class group
 - Lecturer-reported class-wide syllabus progress for Year 1 Computer Science units (MATH111, MATH112, COMP111, COMP112, PHY111, STAT111, SHUM111, and PHY PRAC), using a 1–10 scale mapped to 10–100%; the Journey overall is the average across eight units, with units not yet updated counted as 0%

@@ -176,6 +176,13 @@ lecturerProfileForm.addEventListener('submit', (event) => {
   showToast(`Signed in as ${profile.name}. Lecturer details saved.`);
 });
 
+lecturerSignOutButton.addEventListener('click', () => {
+  window.localStorage.removeItem(lecturerProfileStorageKey);
+  lecturerProfileForm.reset();
+  applyLecturerProfile(null);
+  showToast('Lecturer profile signed out.');
+});
+
 function readStudentProfile() {
   const stored = window.localStorage.getItem(studentProfileStorageKey);
   if (!stored) return null;
