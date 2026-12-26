@@ -28,6 +28,7 @@ import {
   getStorage,
   ref as storageRef,
   uploadBytes,
+  uploadString,
   getDownloadURL,
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js';
 
@@ -93,6 +94,7 @@ window.SomalinkFirebase = {
   storageApi: {
     ref: storageRef,
     uploadBytes,
+    uploadString,
     getDownloadURL,
   },
 };

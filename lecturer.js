@@ -91,6 +91,7 @@ let toastTimer;
 let studentFlags = [];
 let studentFlagsLoadError = false;
 let matchedStudentProfile = null;
+let studentProfileLookupRequest = 0;
 let lecturerAssessmentRecords = [];
 let lecturerAssessmentRecordsLoadError = false;
 let lecturerUnitProgressRecords = [];
@@ -245,11 +246,12 @@ function getStudentInitials(name) {
   return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toLocaleUpperCase() || 'S';
 }
 
-function renderStudentProfileLookup() {
+async function renderStudentProfileLookup() {
   matchedStudentProfile = null;
   studentProfileLookup.hidden = true;
   studentProfileLookupMessage.hidden = false;
   const studentId = flagStudentIdInput.value.trim().toLocaleUpperCase();
+  const requestId = ++studentProfileLookupRequest;
   if (!studentId) {
     studentProfileLookupMessage.textContent = 'Enter a student number to look up a saved profile in this browser.';
     return;
@@ -264,11 +266,31 @@ function renderStudentProfileLookup() {
     return;
   }
   if (!profile || typeof profile.studentId !== 'string' || profile.studentId.trim().toLocaleUpperCase() !== studentId) {
-    studentProfileLookupMessage.textContent = 'No saved profile matches this student number in this browser. You can still send a follow-up by student number.';
-    return;
+    try {
+      const firebase = window.SomalinkFirebase;
+      if (firebase) {
+        const fs = firebase.firestore;
+        const profileRef = fs.doc(firebase.db, 'studentProfiles', encodeURIComponent(studentId));
+        const snapshot = await fs.getDoc(profileRef);
+        if (requestId !== studentProfileLookupRequest) return;
+        profile = snapshot.exists() ? snapshot.data() : null;
+      }
+    } catch (error) {
+      console.error('Could not load the student profile from Firebase.', error);
+      if (requestId === studentProfileLookupRequest) {
+        studentProfileLookupMessage.textContent = 'Cloud profile lookup failed. Check your connection and Firestore access rules.';
+      }
+      return;
+    }
+    if (!profile || typeof profile.studentId !== 'string' || profile.studentId.trim().toLocaleUpperCase() !== studentId) {
+      studentProfileLookupMessage.textContent = 'No saved profile matches this student number. The student can save their profile from another phone using the same student number.';
+      return;
+    }
   }
+  if (requestId !== studentProfileLookupRequest) return;
   const hasPicture = typeof profile.profilePicture === 'string'
-    && /^data:image\/(?:jpeg|png|webp);base64,/.test(profile.profilePicture);
+    && (/^data:image\/(?:jpeg|png|webp);base64,/.test(profile.profilePicture)
+      || /^https:\/\/firebasestorage\.googleapis\.com\//.test(profile.profilePicture));
   if (typeof profile.fullName !== 'string' || !profile.fullName
       || typeof profile.universityEmail !== 'string' || !profile.universityEmail || !hasPicture) {
     studentProfileLookupMessage.textContent = 'This student profile is incomplete. Ask the student to add their name, university email, and profile photo.';

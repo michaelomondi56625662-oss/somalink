@@ -1259,8 +1259,35 @@ document.getElementById('profile-form').addEventListener('submit', async (event)
     studentPictureInput.reportValidity();
     return;
   }
+  const firebase = window.SomalinkFirebase;
+  if (!firebase) {
+    profileFormError.textContent = 'Firebase is still connecting. Wait a moment, then save your profile again.';
+    profileFormError.hidden = false;
+    return;
+  }
+  const studentId = studentIdInput.value.trim();
+  const photoPath = `student-profile-photos/${studentProfileDocumentId(studentId)}`;
+  let cloudPictureUrl = savedPicture;
+  try {
+    if (selectedPicture) {
+      const photoRef = firebase.storageApi.ref(firebase.storage, photoPath);
+      const uploaded = await firebase.storageApi.uploadBytes(photoRef, selectedPicture, {
+        contentType: selectedPicture.type,
+      });
+      cloudPictureUrl = await firebase.storageApi.getDownloadURL(uploaded.ref);
+    } else if (/^data:image\/(?:jpeg|png|webp);base64,/.test(savedPicture)) {
+      const photoRef = firebase.storageApi.ref(firebase.storage, photoPath);
+      const uploaded = await firebase.storageApi.uploadString(photoRef, savedPicture, 'data_url');
+      cloudPictureUrl = await firebase.storageApi.getDownloadURL(uploaded.ref);
+    }
+  } catch (error) {
+    console.error('Could not upload the student profile photo to Firebase Storage.', error);
+    profileFormError.textContent = 'Photo upload failed. Check that Firebase Storage is enabled and its rules allow profile photo uploads.';
+    profileFormError.hidden = false;
+    return;
+  }
   const profile = {
-    studentId: studentIdInput.value.trim(),
+    studentId,
     fullName: studentFullNameInput.value.trim(),
     universityEmail: studentEmailInput.value.trim(),
     alternateEmail: studentAlternateEmailInput.value.trim(),
@@ -1269,18 +1296,26 @@ document.getElementById('profile-form').addEventListener('submit', async (event)
     group: groupCode,
     campus: campusSelect.value,
     semester: semesterSelect.value,
-    profilePicture: savedPicture,
+    profilePicture: cloudPictureUrl,
   };
+  try {
+    const fs = firebase.firestore;
+    await fs.setDoc(fs.doc(firebase.db, 'studentProfiles', studentProfileDocumentId(studentId)), {
+      ...profile,
+      updatedAt: fs.serverTimestamp(),
+    }, { merge: true });
+  } catch (error) {
+    console.error('Could not save the student profile to Firestore.', error);
+    profileFormError.textContent = 'Profile sync failed. Check your connection and Firestore rules, then try saving again.';
+    profileFormError.hidden = false;
+    return;
+  }
   try {
     window.localStorage.setItem(studentProfileStorageKey, JSON.stringify(profile));
   } catch (error) {
-    console.error('Could not save the student profile.', error);
-    profileFormError.textContent = 'Unable to save your profile in this browser. Try a smaller photo or free some browser storage.';
-    profileFormError.hidden = false;
-    showToast('Unable to save your student profile in this browser.');
-    return;
+    console.warn('Cloud profile saved, but local profile caching failed.', error);
   }
-  profilePictureData = savedPicture;
+  profilePictureData = cloudPictureUrl;
   studentPictureInput.required = false;
   applyStudentProfile(profile);
   renderNotifications();
