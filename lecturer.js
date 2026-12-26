@@ -3,6 +3,7 @@ const scheduleStorageKey = campusData.scheduleStorageKey;
 const studentFlagsStorageKey = campusData.studentFlagsStorageKey;
 const studentProfileStorageKey = campusData.studentProfileStorageKey;
 const assessmentRecordsStorageKey = campusData.assessmentRecordsStorageKey;
+const unitProgressStorageKey = campusData.unitProgressStorageKey;
 const assessmentEntryPreferencesStorageKey = 'somalink-assessment-entry-preferences-v1';
 const toast = document.getElementById('toast');
 const venueList = document.getElementById('venue-groups');
@@ -40,6 +41,17 @@ const flagAssessmentStatusInput = document.getElementById('flag-assessment-statu
 const flagAssessmentMarkInput = document.getElementById('flag-assessment-mark');
 const flagAssessmentOutOfInput = document.getElementById('flag-assessment-out-of');
 const assessmentRecordForm = document.getElementById('assessment-record-form');
+const unitProgressForm = document.getElementById('unit-progress-form');
+const unitProgressError = document.getElementById('unit-progress-error');
+const unitProgressList = document.getElementById('unit-progress-list');
+const unitProgressCount = document.getElementById('unit-progress-count');
+const progressStudentIdInput = document.getElementById('progress-student-id');
+const progressLecturerInput = document.getElementById('progress-lecturer');
+const progressCourseInput = document.getElementById('progress-course');
+const progressUnitInput = document.getElementById('progress-unit');
+const progressYearInput = document.getElementById('progress-year');
+const progressSemesterInput = document.getElementById('progress-semester');
+const progressScaleInput = document.getElementById('progress-scale');
 const assessmentRecordError = document.getElementById('assessment-record-error');
 const assessmentRecordList = document.getElementById('assessment-record-list');
 const assessmentRecordCount = document.getElementById('assessment-record-count');
@@ -59,13 +71,15 @@ const assessmentCsvMessage = document.getElementById('assessment-import-message'
 const assessmentCsvIssues = document.getElementById('assessment-import-issues');
 const importAssessmentCsvButton = document.getElementById('import-assessment-csv');
 const downloadAssessmentTemplateButton = document.getElementById('download-assessment-template');
-const assessmentUnits = ['MATH111', 'MATH112', 'COMP111', 'COMP112', 'SHUM111', 'STAT111', 'PHY111', 'PHY PRAC'];
+const assessmentUnits = ['MATH111', 'MATH112', 'COMP111', 'COMP112', 'PHY111', 'STAT111', 'SHUM111', 'PHY PRAC'];
 let toastTimer;
 let studentFlags = [];
 let studentFlagsLoadError = false;
 let matchedStudentProfile = null;
 let lecturerAssessmentRecords = [];
 let lecturerAssessmentRecordsLoadError = false;
+let lecturerUnitProgressRecords = [];
+let lecturerUnitProgressLoadError = false;
 let assessmentImportRows = null;
 
 function showToast(message) {
@@ -340,6 +354,76 @@ function renderLecturerAssessmentRecords() {
   });
 }
 
+function readLecturerUnitProgress() {
+  const stored = window.localStorage.getItem(unitProgressStorageKey);
+  if (!stored) return [];
+  const records = JSON.parse(stored);
+  const validRecord = (record) => record
+    && typeof record.id === 'string'
+    && typeof record.studentId === 'string'
+    && ['BSc Computer Science', 'BSc Mathematics', 'BSc Education'].includes(record.course)
+    && [1, 2, 3, 4].includes(Number(record.year))
+    && [1, 2].includes(Number(record.semester))
+    && assessmentUnits.includes(record.unit)
+    && Number.isInteger(record.scale)
+    && record.scale >= 1
+    && record.scale <= 10
+    && typeof record.lecturer === 'string'
+    && typeof record.createdAt === 'string'
+    && !Number.isNaN(Date.parse(record.createdAt));
+  if (!Array.isArray(records) || !records.every(validRecord)) {
+    throw new TypeError('Saved lecturer unit progress has an unexpected format.');
+  }
+  return records;
+}
+
+function renderLecturerUnitProgress() {
+  const records = [...lecturerUnitProgressRecords]
+    .sort((first, second) => second.createdAt.localeCompare(first.createdAt));
+  unitProgressCount.textContent = `${records.length} ${records.length === 1 ? 'entry' : 'entries'}`;
+  unitProgressList.replaceChildren();
+  if (records.length === 0) {
+    const empty = document.createElement('p');
+    empty.className = 'assessment-empty';
+    empty.textContent = 'No unit progress has been recorded.';
+    unitProgressList.append(empty);
+    return;
+  }
+  records.slice(0, 10).forEach((record) => {
+    const item = document.createElement('article');
+    item.className = 'assessment-record';
+    const copy = document.createElement('div');
+    copy.className = 'assessment-record-copy';
+    const title = document.createElement('strong');
+    title.textContent = `${record.studentId} · ${record.course} · Year ${record.year}, Semester ${record.semester} · ${record.unit}`;
+    const coverage = document.createElement('span');
+    coverage.className = 'assessment-record-status is-received';
+    coverage.textContent = `Scale ${record.scale}/10 · ${record.scale * 10}%`;
+    const meta = document.createElement('small');
+    meta.textContent = `${record.lecturer} · ${new Date(record.createdAt).toLocaleString()}`;
+    copy.append(title, coverage, meta);
+    item.append(copy);
+    unitProgressList.append(item);
+  });
+}
+
+function loadLecturerUnitProgress() {
+  try {
+    lecturerUnitProgressRecords = readLecturerUnitProgress();
+    lecturerUnitProgressLoadError = false;
+    unitProgressError.hidden = true;
+  } catch (error) {
+    lecturerUnitProgressLoadError = true;
+    unitProgressError.hidden = false;
+    console.error('Could not load lecturer unit progress.', error);
+  }
+  unitProgressForm.querySelectorAll('input, select, button').forEach((control) => {
+    control.disabled = lecturerUnitProgressLoadError;
+  });
+  renderLecturerUnitProgress();
+  return !lecturerUnitProgressLoadError;
+}
+
 function loadLecturerAssessmentRecords() {
   try {
     lecturerAssessmentRecords = readLecturerAssessmentRecords();
@@ -608,6 +692,53 @@ importAssessmentCsvButton.addEventListener('click', () => {
   assessmentCsvInput.value = '';
   clearAssessmentCsvPreview();
   showToast(`Saved ${addedCount + updatedCount} results (${addedCount} new, ${updatedCount} updated).`);
+});
+
+loadLecturerUnitProgress();
+unitProgressForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  if (!loadLecturerUnitProgress()) return;
+  const studentId = progressStudentIdInput.value.trim().toLocaleUpperCase();
+  const course = progressCourseInput.value;
+  const year = Number(progressYearInput.value);
+  const semester = Number(progressSemesterInput.value);
+  const unit = progressUnitInput.value;
+  const scale = Number(progressScaleInput.value);
+  const lecturer = progressLecturerInput.value.trim();
+  const matchingIndex = lecturerUnitProgressRecords.findIndex((record) => (
+    record.studentId.toLocaleUpperCase() === studentId
+    && record.course === course
+    && Number(record.year) === year
+    && Number(record.semester) === semester
+    && record.unit === unit
+  ));
+  const record = {
+    id: matchingIndex === -1
+      ? `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+      : lecturerUnitProgressRecords[matchingIndex].id,
+    studentId,
+    course,
+    year,
+    semester,
+    unit,
+    scale,
+    lecturer,
+    createdAt: new Date().toISOString(),
+  };
+  const updatedRecords = [...lecturerUnitProgressRecords];
+  if (matchingIndex === -1) updatedRecords.push(record);
+  else updatedRecords[matchingIndex] = record;
+  try {
+    window.localStorage.setItem(unitProgressStorageKey, JSON.stringify(updatedRecords));
+  } catch (error) {
+    console.error('Could not save lecturer unit progress.', error);
+    showToast('Unable to save unit progress in this browser.');
+    return;
+  }
+  lecturerUnitProgressRecords = updatedRecords;
+  progressStudentIdInput.value = '';
+  renderLecturerUnitProgress();
+  showToast(`${unit} progress saved at ${scale * 10}%.`);
 });
 
 loadStudentFlags();

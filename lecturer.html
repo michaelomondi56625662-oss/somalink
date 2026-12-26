@@ -139,6 +139,32 @@
 
           <section class="lecturer-bookings student-followup-panel" aria-labelledby="assessment-upload-heading">
             <div class="section-heading">
+              <div><span class="section-kicker">SYLLABUS COVERAGE</span><h2 id="unit-progress-heading">Update a student’s unit progress</h2><p>Use your knowledge of the syllabus to rate how much of this unit has been covered. One point on the 1–10 scale equals 10%.</p></div>
+            </div>
+            <p class="lecturer-notice"><strong>Prototype privacy note.</strong> Progress entries are stored in this browser only. The lecturer workspace is not authenticated; use demo data only.</p>
+            <p id="unit-progress-error" class="form-error" role="alert" hidden>Saved unit progress could not be loaded. Updating progress is disabled to avoid overwriting it.</p>
+            <form id="unit-progress-form" class="flag-form" aria-labelledby="unit-progress-heading">
+              <div class="form-grid">
+                <div><label for="progress-student-id">Student number</label><input id="progress-student-id" type="text" maxlength="40" autocomplete="off" required></div>
+                <div><label for="progress-lecturer">Lecturer name</label><input id="progress-lecturer" type="text" maxlength="80" required></div>
+              </div>
+              <div class="form-grid">
+                <div><label for="progress-course">Course</label><select id="progress-course" required><option>BSc Computer Science</option><option>BSc Mathematics</option><option>BSc Education</option></select></div>
+                <div><label for="progress-unit">Unit</label><select id="progress-unit" required><option>MATH111</option><option>MATH112</option><option>COMP111</option><option>COMP112</option><option>PHY111</option><option>STAT111</option><option>SHUM111</option><option>PHY PRAC</option></select></div>
+              </div>
+              <div class="form-grid">
+                <div><label for="progress-year">Academic year</label><select id="progress-year" required><option value="1">Year 1</option><option value="2">Year 2</option><option value="3">Year 3</option><option value="4">Year 4</option></select></div>
+                <div><label for="progress-semester">Semester</label><select id="progress-semester" required><option value="1">Semester 1</option><option value="2">Semester 2</option></select></div>
+              </div>
+              <div><label for="progress-scale">Syllabus coverage (1–10)</label><select id="progress-scale" required><option value="1">1 · 10%</option><option value="2">2 · 20%</option><option value="3">3 · 30%</option><option value="4">4 · 40%</option><option value="5">5 · 50%</option><option value="6">6 · 60%</option><option value="7">7 · 70%</option><option value="8">8 · 80%</option><option value="9">9 · 90%</option><option value="10">10 · 100%</option></select></div>
+              <button class="button button-primary" type="submit">Save unit progress</button>
+            </form>
+            <div class="assessment-list-heading"><h3>Recently updated units</h3><span id="unit-progress-count">0 entries</span></div>
+            <div id="unit-progress-list" class="assessment-list"></div>
+          </section>
+
+          <section class="lecturer-bookings student-followup-panel" aria-labelledby="assessment-upload-heading">
+            <div class="section-heading">
               <div><span class="section-kicker">ASSESSMENT RECORDS</span><h2 id="assessment-upload-heading">Upload CAT or exam results</h2><p>Set the assessment details once, then add a single student or import a class list. Results appear in each student’s read-only Privacy tab.</p></div>
             </div>
             <p class="lecturer-notice"><strong>Prototype privacy note.</strong> Records are stored in this browser only. The lecturer workspace is not authenticated; use demo data only.</p>
@@ -150,7 +176,7 @@
                 <div><label for="record-semester">Semester</label><select id="record-semester" required><option value="1">Semester 1</option><option value="2">Semester 2</option></select></div>
               </div>
               <div class="form-grid">
-                <div><label for="record-unit">Unit</label><select id="record-unit" required><option>MATH111</option><option>MATH112</option><option>COMP111</option><option>COMP112</option><option>SHUM111</option><option>STAT111</option><option>PHY111</option><option>PHY PRAC</option></select></div>
+                <div><label for="record-unit">Unit</label><select id="record-unit" required><option>MATH111</option><option>MATH112</option><option>COMP111</option><option>COMP112</option><option>PHY111</option><option>STAT111</option><option>SHUM111</option><option>PHY PRAC</option></select></div>
                 <div><label for="record-assessment-type">Assessment type</label><select id="record-assessment-type" required><option>CAT</option><option>Exam</option></select></div>
               </div>
               <div><label for="record-assessment-title">Assessment name</label><input id="record-assessment-title" type="text" maxlength="80" placeholder="e.g. CAT 1 or End-semester exam" required></div>

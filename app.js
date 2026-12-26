@@ -8,6 +8,7 @@ const scheduleStorageKey = campusData.scheduleStorageKey;
 const studentFlagsStorageKey = campusData.studentFlagsStorageKey;
 const studentProfileStorageKey = campusData.studentProfileStorageKey;
 const assessmentRecordsStorageKey = campusData.assessmentRecordsStorageKey;
+const unitProgressStorageKey = campusData.unitProgressStorageKey;
 let toastTimer;
 let nextHomeLesson = null;
 
@@ -384,7 +385,10 @@ function setStudentAvatar(element, profile) {
 }
 
 function applyStudentProfile(profile) {
-  studentProfile = profile;
+  studentProfile = {
+    ...profile,
+    campus: profile.campus === 'Annex Campus' ? 'Town Campus' : profile.campus,
+  };
   studentIdInput.value = profile.studentId || '';
   studentFullNameInput.value = profile.fullName || '';
   studentEmailInput.value = profile.universityEmail || '';
@@ -392,7 +396,9 @@ function applyStudentProfile(profile) {
   studentGroupInput.value = typeof profile.group === 'string' ? campusData.normalizeGroupCode(profile.group) : '';
   if (Array.from(courseSelect.options).some((option) => option.value === profile.course)) courseSelect.value = profile.course;
   if (Array.from(yearSelect.options).some((option) => option.value === String(profile.year))) yearSelect.value = String(profile.year);
-  if (Array.from(campusSelect.options).some((option) => option.value === profile.campus)) campusSelect.value = profile.campus;
+  if (Array.from(campusSelect.options).some((option) => option.value === studentProfile.campus)) {
+    campusSelect.value = studentProfile.campus;
+  }
   if (Array.from(semesterSelect.options).some((option) => option.value === profile.semester)) semesterSelect.value = profile.semester;
   profilePictureData = typeof profile.profilePicture === 'string'
     && /^data:image\/(?:jpeg|png|webp);base64,/.test(profile.profilePicture)
@@ -739,7 +745,126 @@ function renderStudentFlags() {
 const assessmentJourney = document.getElementById('assessment-journey');
 const assessmentJourneyHint = document.getElementById('assessment-journey-hint');
 const assessmentJourneyError = document.getElementById('assessment-journey-error');
-const journeyUnits = ['MATH111', 'MATH112', 'COMP111', 'COMP112', 'SHUM111', 'STAT111', 'PHY111', 'PHY PRAC'];
+const journeyUnits = ['MATH111', 'MATH112', 'COMP111', 'COMP112', 'PHY111', 'STAT111', 'SHUM111', 'PHY PRAC'];
+const unitGrid = document.getElementById('unit-grid');
+const journeyProgressError = document.getElementById('journey-progress-error');
+const journeyOverallPercent = document.getElementById('journey-overall-percent');
+const journeyOverallTrack = document.getElementById('journey-overall-track');
+const journeyOverallTrackContainer = journeyOverallTrack.parentElement;
+const journeyUnitsUpdated = document.getElementById('journey-units-updated');
+
+function readLecturerUnitProgress() {
+  const stored = window.localStorage.getItem(unitProgressStorageKey);
+  if (!stored) return [];
+  const records = JSON.parse(stored);
+  const validRecord = (record) => record
+    && typeof record.id === 'string'
+    && typeof record.studentId === 'string'
+    && ['BSc Computer Science', 'BSc Mathematics', 'BSc Education'].includes(record.course)
+    && [1, 2, 3, 4].includes(Number(record.year))
+    && [1, 2].includes(Number(record.semester))
+    && journeyUnits.includes(record.unit)
+    && Number.isInteger(record.scale)
+    && record.scale >= 1
+    && record.scale <= 10
+    && typeof record.lecturer === 'string'
+    && typeof record.createdAt === 'string'
+    && !Number.isNaN(Date.parse(record.createdAt));
+  if (!Array.isArray(records) || !records.every(validRecord)) {
+    throw new TypeError('Saved lecturer unit progress has an unexpected format.');
+  }
+  return records;
+}
+
+function renderUnitProgress() {
+  unitGrid.replaceChildren();
+  journeyProgressError.hidden = true;
+  const studentId = studentIdInput.value.trim().toLocaleUpperCase();
+  const course = courseSelect.value;
+  const year = Number(yearSelect.value);
+  const semester = Number(semesterSelect.value.replace('Semester ', ''));
+  document.getElementById('journey-semester-label').textContent = `SEMESTER ${semester}`;
+  document.querySelector('[data-view-panel="journey"] .eyebrow').textContent = `${course.toLocaleUpperCase()} · YEAR ${year}`;
+
+  let records;
+  try {
+    records = readLecturerUnitProgress().filter((record) => (
+      studentId
+      && record.studentId.trim().toLocaleUpperCase() === studentId
+      && record.course === course
+      && Number(record.year) === year
+      && Number(record.semester) === semester
+    ));
+  } catch (error) {
+    console.error('Could not load lecturer unit progress.', error);
+    journeyProgressError.hidden = false;
+    journeyOverallPercent.textContent = 'Unavailable';
+    journeyUnitsUpdated.textContent = `— / ${journeyUnits.length}`;
+    journeyOverallTrackContainer.setAttribute('aria-valuenow', '0');
+    journeyOverallTrack.style.width = '0%';
+    return;
+  }
+
+  const latestByUnit = new Map();
+  records.forEach((record) => {
+    const current = latestByUnit.get(record.unit);
+    if (!current || record.createdAt > current.createdAt) latestByUnit.set(record.unit, record);
+  });
+  let totalPercent = 0;
+  journeyUnits.forEach((unit) => {
+    const record = latestByUnit.get(unit);
+    const percent = record ? record.scale * 10 : 0;
+    totalPercent += percent;
+    const category = unit.startsWith('COMP') ? 'computing' : unit.startsWith('SHUM') ? 'common' : 'science';
+    const label = category === 'computing' ? 'COMPUTING' : category === 'common' ? 'COMMON UNIT' : 'MATHEMATICS & SCIENCE';
+    const card = document.createElement('article');
+    card.className = 'unit-card';
+    card.dataset.category = category;
+
+    const head = document.createElement('div');
+    head.className = 'unit-card-head';
+    const code = document.createElement('span');
+    code.className = 'unit-code';
+    code.textContent = unit === 'PHY PRAC' ? 'PHY' : unit.slice(0, 4);
+    const details = document.createElement('div');
+    const categoryLabel = document.createElement('span');
+    categoryLabel.textContent = label;
+    const heading = document.createElement('h3');
+    heading.textContent = unit;
+    details.append(categoryLabel, heading);
+    const percentage = document.createElement('strong');
+    percentage.className = 'unit-percent';
+    percentage.textContent = studentId ? `${percent}%` : '—';
+    head.append(code, details, percentage);
+
+    const progressTrack = document.createElement('div');
+    progressTrack.className = 'progress-track';
+    progressTrack.setAttribute('role', 'progressbar');
+    progressTrack.setAttribute('aria-label', `${unit} syllabus progress`);
+    progressTrack.setAttribute('aria-valuemin', '0');
+    progressTrack.setAttribute('aria-valuemax', '100');
+    progressTrack.setAttribute('aria-valuenow', String(studentId ? percent : 0));
+    const progressBar = document.createElement('span');
+    progressBar.style.width = `${studentId ? percent : 0}%`;
+    progressTrack.append(progressBar);
+
+    const meta = document.createElement('p');
+    meta.className = 'unit-progress-meta';
+    meta.textContent = !studentId
+      ? 'Add your student number in Profile to view lecturer updates.'
+      : record
+        ? `Scale ${record.scale}/10 · ${record.lecturer} · Updated ${new Date(record.createdAt).toLocaleDateString()}`
+        : 'No lecturer update yet.';
+    card.append(head, progressTrack, meta);
+    unitGrid.append(card);
+  });
+
+  const overallPercent = studentId ? Math.round(totalPercent / journeyUnits.length) : null;
+  journeyOverallPercent.textContent = overallPercent === null ? '—' : `${overallPercent}%`;
+  journeyUnitsUpdated.textContent = `${studentId ? latestByUnit.size : '—'} / ${journeyUnits.length}`;
+  journeyOverallTrackContainer.setAttribute('aria-valuenow', String(overallPercent || 0));
+  journeyOverallTrack.style.width = `${overallPercent || 0}%`;
+}
 
 function readLecturerAssessmentRecords() {
   const stored = window.localStorage.getItem(assessmentRecordsStorageKey);
@@ -856,7 +981,9 @@ function renderAssessmentJourney() {
 }
 
 renderAssessmentJourney();
+renderUnitProgress();
 studentIdInput.addEventListener('input', renderAssessmentJourney);
+studentIdInput.addEventListener('input', renderUnitProgress);
 
 studentFlagList.addEventListener('click', (event) => {
   const button = event.target.closest('[data-acknowledge-flag]');
@@ -916,6 +1043,7 @@ window.addEventListener('storage', (event) => {
 window.addEventListener('storage', (event) => {
   if (event.key === studentFlagsStorageKey) renderStudentFlags();
   if (event.key === assessmentRecordsStorageKey) renderAssessmentJourney();
+  if (event.key === unitProgressStorageKey) renderUnitProgress();
   if (event.key === studentProfileStorageKey) {
     try {
       studentPictureInput.value = '';
@@ -930,6 +1058,7 @@ window.addEventListener('storage', (event) => {
     }
     renderStudentFlags();
     renderAssessmentJourney();
+    renderUnitProgress();
   }
 });
 
@@ -1017,10 +1146,11 @@ studentGroupInput.addEventListener('input', () => {
   renderNotifications();
   renderHomeReminders();
 });
-[courseSelect, yearSelect].forEach((select) => select.addEventListener('change', () => {
+[courseSelect, yearSelect, semesterSelect].forEach((select) => select.addEventListener('change', () => {
   renderStudentProfile();
   renderNotifications();
   renderHomeReminders();
+  renderUnitProgress();
 }));
 
 document.getElementById('profile-form').addEventListener('submit', async (event) => {

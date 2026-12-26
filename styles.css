@@ -386,10 +386,11 @@ h1 { margin: 0 0 7px; color: var(--uoe-blue); font-family: Manrope, sans-serif; 
 .journey-summary > div:first-child span { color: rgb(0 0 51 / 86%); font-size: 9px; }
 .journey-summary > div:first-child strong { font-family: Manrope, sans-serif; font-size: 22px; }
 .summary-track { height: 7px; overflow: hidden; border-radius: 5px; background: rgb(0 0 51 / 7%); }
-.summary-track span { display: block; width: 68%; height: 100%; border-radius: inherit; background: var(--uoe-brown); }
+.summary-track span { display: block; height: 100%; border-radius: inherit; background: var(--uoe-brown); transition: width .2s ease; }
 .summary-stat { display: grid; gap: 2px; padding-left: 15px; border-left: 1px solid rgb(0 0 51 / 14%); }
 .summary-stat strong { font-family: Manrope, sans-serif; font-size: 17px; }
 .summary-stat span { color: rgb(0 0 51 / 86%); font-size: 8px; }
+.journey-progress-note { margin: -17px 0 20px; color: rgb(0 0 51 / 86%); font-size: 8px; line-height: 1.5; }
 .filter-select select { min-height: 34px; padding: 0 30px 0 10px; border: 1px solid rgb(0 0 51 / 14%); border-radius: 7px; background: white; color: var(--uoe-blue-deep); font-size: 9px; }
 .unit-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .unit-card { padding: 14px; border: 1px solid rgb(0 0 51 / 14%); border-radius: 9px; background: white; }
@@ -406,6 +407,7 @@ h1 { margin: 0 0 7px; color: var(--uoe-blue); font-family: Manrope, sans-serif; 
 .progress-purple span { background: var(--uoe-blue); }
 .progress-amber span { background: var(--uoe-brown); }
 .progress-blue span { background: var(--uoe-blue); }
+.unit-progress-meta { margin: 0; color: rgb(0 0 51 / 75%); font-size: 8px; line-height: 1.5; }
 .milestone-row { display: grid; grid-template-columns: repeat(3, 1fr); }
 .milestone-row div { display: grid; gap: 3px; padding-left: 9px; border-left: 1px solid rgb(0 0 51 / 14%); }
 .milestone-row div:first-child { padding-left: 0; border-left: 0; }
