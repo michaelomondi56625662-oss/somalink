@@ -389,6 +389,26 @@ const studentFlagHint = document.getElementById('student-flag-hint');
 const studentFlagsError = document.getElementById('student-flags-error');
 let studentProfile = {};
 let profilePictureData = '';
+let cloudProfileLookupRequest = 0;
+
+function isProfilePictureUrl(value) {
+  return typeof value === 'string'
+    && (/^data:image\/(?:jpeg|png|webp);base64,/.test(value)
+      || /^https:\/\/firebasestorage\.googleapis\.com\//.test(value));
+}
+
+function studentProfileDocumentId(studentId) {
+  return encodeURIComponent(studentId.trim().toLocaleUpperCase());
+}
+
+async function loadCloudStudentProfile(studentId) {
+  const firebase = window.SomalinkFirebase;
+  if (!firebase || !studentId.trim()) return null;
+  const fs = firebase.firestore;
+  const profileRef = fs.doc(firebase.db, 'studentProfiles', studentProfileDocumentId(studentId));
+  const snapshot = await fs.getDoc(profileRef);
+  return snapshot.exists() ? snapshot.data() : null;
+}
 
 function parseStudentProfile(value) {
   if (!value) return {};
@@ -407,7 +427,7 @@ function studentInitials(name) {
 function setStudentAvatar(element, profile) {
   element.replaceChildren();
   const picture = profile.profilePicture;
-  if (typeof picture === 'string' && /^data:image\/(?:jpeg|png|webp);base64,/.test(picture)) {
+  if (isProfilePictureUrl(picture)) {
     const image = document.createElement('img');
     image.src = picture;
     image.alt = `${profile.fullName || 'Student'} profile photo`;
@@ -433,8 +453,7 @@ function applyStudentProfile(profile) {
     campusSelect.value = studentProfile.campus;
   }
   if (Array.from(semesterSelect.options).some((option) => option.value === profile.semester)) semesterSelect.value = profile.semester;
-  profilePictureData = typeof profile.profilePicture === 'string'
-    && /^data:image\/(?:jpeg|png|webp);base64,/.test(profile.profilePicture)
+  profilePictureData = isProfilePictureUrl(profile.profilePicture)
     ? profile.profilePicture
     : '';
   studentPictureInput.required = !profilePictureData;
@@ -475,6 +494,26 @@ function readProfilePicture(file) {
   });
 }
 
+async function loadStudentProfileFromCloud() {
+  const studentId = studentIdInput.value.trim();
+  if (!studentId || !window.SomalinkFirebase) return;
+  const requestId = ++cloudProfileLookupRequest;
+  try {
+    const profile = await loadCloudStudentProfile(studentId);
+    if (requestId !== cloudProfileLookupRequest
+        || studentIdInput.value.trim().toLocaleUpperCase() !== studentId.toLocaleUpperCase()
+        || !profile) return;
+    if (typeof profile.studentId !== 'string'
+        || profile.studentId.trim().toLocaleUpperCase() !== studentId.toLocaleUpperCase()) return;
+    applyStudentProfile(profile);
+    window.localStorage.setItem(studentProfileStorageKey, JSON.stringify(profile));
+  } catch (error) {
+    console.error('Could not load the student profile from Firebase.', error);
+    profileFormError.textContent = 'Could not load the saved profile from the cloud. Check your connection and Firebase access rules.';
+    profileFormError.hidden = false;
+  }
+}
+
 try {
   applyStudentProfile(parseStudentProfile(window.localStorage.getItem(studentProfileStorageKey)));
 } catch (error) {
@@ -483,6 +522,9 @@ try {
   profileFormError.hidden = false;
   showToast('Student profile could not be loaded from this browser.');
 }
+
+studentIdInput.addEventListener('blur', loadStudentProfileFromCloud);
+window.addEventListener('somalink-firebase-ready', loadStudentProfileFromCloud);
 
 function notificationMatchesProfile(notification) {
   const course = document.getElementById('course-select').value;

@@ -24,6 +24,12 @@ import {
   Timestamp,
   writeBatch,
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {
+  getStorage,
+  ref as storageRef,
+  uploadBytes,
+  getDownloadURL,
+} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyDPJmAtc-e0zRdIKIZc1IT_Wp948r9ig4',
@@ -37,6 +43,7 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
+const storage = getStorage(app);
 
 let analytics = null;
 const analyticsReady = isSupported()
@@ -57,6 +64,7 @@ const analyticsReady = isSupported()
 window.SomalinkFirebase = {
   app,
   db,
+  storage,
   analyticsReady,
   logEvent(name, parameters = {}) {
     return analyticsReady.then((instance) => {
@@ -82,6 +90,11 @@ window.SomalinkFirebase = {
     Timestamp,
     writeBatch,
   },
+  storageApi: {
+    ref: storageRef,
+    uploadBytes,
+    getDownloadURL,
+  },
 };
 
 const pilotViewsRef = doc(db, 'stats', 'pilotViews');
@@ -97,5 +110,5 @@ runTransaction(db, async (transaction) => {
 });
 
 window.dispatchEvent(new CustomEvent('somalink-firebase-ready', {
-  detail: { app, db },
+  detail: { app, db, storage },
 }));
