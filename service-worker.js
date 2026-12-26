@@ -1,4 +1,4 @@
-const CACHE_NAME = 'somalink-v4';
+const CACHE_NAME = 'somalink-v6';
 const APP_SHELL = [
   './',
   './index.html',

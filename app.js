@@ -9,8 +9,11 @@ const studentFlagsStorageKey = campusData.studentFlagsStorageKey;
 const studentProfileStorageKey = campusData.studentProfileStorageKey;
 const assessmentRecordsStorageKey = campusData.assessmentRecordsStorageKey;
 const unitProgressStorageKey = campusData.unitProgressStorageKey;
+const studentNotificationPreferencesStorageKey = 'somalink-student-notification-preferences-v1';
 let toastTimer;
 let nextHomeLesson = null;
+let liveAlertsAuthUnsubscribe = null;
+let liveAlertsUnsubscribe = null;
 
 function showToast(message) {
   toast.textContent = message;
@@ -20,32 +23,41 @@ function showToast(message) {
 }
 
 function startLiveAlerts() {
-  if (!window.SomalinkFirebase) return;
+  if (!window.SomalinkFirebase || liveAlertsAuthUnsubscribe) return;
   const firebase = window.SomalinkFirebase;
   const fs = firebase.firestore;
   const alertContainer = document.getElementById('student-live-alerts');
-  const alertsQuery = fs.query(
-    fs.collection(firebase.db, 'alerts'),
-    fs.orderBy('createdAt', 'desc'),
-    fs.limit(10),
-  );
-
-  fs.onSnapshot(alertsQuery, (snapshot) => {
-    alertContainer.replaceChildren();
-    snapshot.forEach((alertDoc) => {
-      const alert = alertDoc.data();
-      const item = document.createElement('article');
-      item.className = `student-alert${alert.urgent ? ' is-urgent' : ''}`;
-      const label = document.createElement('strong');
-      label.textContent = alert.urgent ? `URGENT · ${alert.unitCode || 'UNIT'}` : alert.unitCode || 'UNIT';
-      const message = document.createElement('span');
-      message.textContent = typeof alert.message === 'string' ? alert.message : '';
-      item.append(label, message);
-      alertContainer.append(item);
+  liveAlertsAuthUnsubscribe = firebase.authApi.onAuthStateChanged(firebase.auth, (user) => {
+    if (liveAlertsUnsubscribe) {
+      liveAlertsUnsubscribe();
+      liveAlertsUnsubscribe = null;
+    }
+    if (!user) {
+      alertContainer.hidden = true;
+      return;
+    }
+    const alertsQuery = fs.query(
+      fs.collection(firebase.db, 'alerts'),
+      fs.orderBy('createdAt', 'desc'),
+      fs.limit(10),
+    );
+    liveAlertsUnsubscribe = fs.onSnapshot(alertsQuery, (snapshot) => {
+      alertContainer.replaceChildren();
+      snapshot.forEach((alertDoc) => {
+        const alert = alertDoc.data();
+        const item = document.createElement('article');
+        item.className = `student-alert${alert.urgent ? ' is-urgent' : ''}`;
+        const label = document.createElement('strong');
+        label.textContent = alert.urgent ? `URGENT · ${alert.unitCode || 'UNIT'}` : alert.unitCode || 'UNIT';
+        const message = document.createElement('span');
+        message.textContent = typeof alert.message === 'string' ? alert.message : '';
+        item.append(label, message);
+        alertContainer.append(item);
+      });
+      alertContainer.hidden = snapshot.empty;
+    }, (error) => {
+      console.warn('Could not listen for live SomaLink alerts.', error);
     });
-    alertContainer.hidden = snapshot.empty;
-  }, (error) => {
-    console.warn('Could not listen for live SomaLink alerts.', error);
   });
 }
 
@@ -383,6 +395,14 @@ const courseSelect = document.getElementById('course-select');
 const yearSelect = document.getElementById('year-select');
 const campusSelect = document.getElementById('campus-select');
 const semesterSelect = document.getElementById('semester-select');
+const studentPasswordInput = document.getElementById('student-password');
+const studentAuthStatus = document.getElementById('student-auth-status');
+const studentCreateAccountButton = document.getElementById('student-create-account');
+const studentSignInButton = document.getElementById('student-sign-in');
+const studentSignOutButton = document.getElementById('student-sign-out');
+const studentSaveProfileButton = document.getElementById('student-save-profile');
+const notificationPreferencesForm = document.getElementById('notification-preferences-form');
+const notificationPreferenceInputs = Array.from(notificationPreferencesForm.querySelectorAll('input[type="checkbox"]'));
 const studentFlagList = document.getElementById('student-flag-list');
 const studentFlagCount = document.getElementById('student-flag-count');
 const studentFlagHint = document.getElementById('student-flag-hint');
@@ -390,6 +410,46 @@ const studentFlagsError = document.getElementById('student-flags-error');
 let studentProfile = {};
 let profilePictureData = '';
 let cloudProfileLookupRequest = 0;
+let signedInStudent = null;
+let studentAuthInitialized = false;
+
+function getDefaultNotificationPreferences() {
+  return { classReminders: true, lecturerNotices: true, deadlineNudges: true };
+}
+
+function notificationPreferencesForStudent(studentId) {
+  if (!studentId) return getDefaultNotificationPreferences();
+  try {
+    const stored = window.localStorage.getItem(`${studentNotificationPreferencesStorageKey}:${studentProfileDocumentId(studentId)}`);
+    return stored ? { ...getDefaultNotificationPreferences(), ...JSON.parse(stored) } : getDefaultNotificationPreferences();
+  } catch (error) {
+    console.error('Could not load student notification preferences.', error);
+    return getDefaultNotificationPreferences();
+  }
+}
+
+function applyNotificationPreferences(preferences) {
+  notificationPreferenceInputs.forEach((input, index) => {
+    input.checked = [
+      preferences.classReminders,
+      preferences.lecturerNotices,
+      preferences.deadlineNudges,
+    ][index] !== false;
+  });
+}
+
+function currentNotificationPreferences() {
+  return {
+    classReminders: notificationPreferenceInputs[0].checked,
+    lecturerNotices: notificationPreferenceInputs[1].checked,
+    deadlineNudges: notificationPreferenceInputs[2].checked,
+  };
+}
+
+function loadSavedNotificationPreferences(studentId = studentIdInput.value.trim()) {
+  if (!studentId) return;
+  applyNotificationPreferences(notificationPreferencesForStudent(studentId));
+}
 
 function isProfilePictureUrl(value) {
   return typeof value === 'string'
@@ -416,11 +476,18 @@ function studentProfileDocumentId(studentId) {
 
 async function loadCloudStudentProfile(studentId) {
   const firebase = window.SomalinkFirebase;
-  if (!firebase || !studentId.trim()) return null;
+  const user = firebase && firebase.auth.currentUser;
+  if (!firebase || !user || !studentId.trim()) return null;
   const fs = firebase.firestore;
-  const profileRef = fs.doc(firebase.db, 'studentProfiles', studentProfileDocumentId(studentId));
+  const profileRef = fs.doc(firebase.db, 'studentProfiles', user.uid);
   const snapshot = await fs.getDoc(profileRef);
-  return snapshot.exists() ? snapshot.data() : null;
+  if (!snapshot.exists()) return null;
+  const profile = snapshot.data();
+  return profile.ownerUid === user.uid
+    && typeof profile.studentId === 'string'
+    && profile.studentId.trim().toLocaleUpperCase() === studentId.trim().toLocaleUpperCase()
+    ? profile
+    : null;
 }
 
 function parseStudentProfile(value) {
@@ -469,6 +536,10 @@ function applyStudentProfile(profile) {
   profilePictureData = isProfilePictureUrl(profile.profilePicture)
     ? profile.profilePicture
     : '';
+  loadSavedNotificationPreferences(profile.studentId || '');
+  if (profile.notificationPreferences && typeof profile.notificationPreferences === 'object') {
+    applyNotificationPreferences(profile.notificationPreferences);
+  }
   studentPictureInput.required = false;
   renderStudentProfile();
 }
@@ -506,11 +577,106 @@ async function loadStudentProfileFromCloud() {
     if (typeof profile.studentId !== 'string'
         || profile.studentId.trim().toLocaleUpperCase() !== studentId.toLocaleUpperCase()) return;
     applyStudentProfile(profile);
-    window.localStorage.setItem(studentProfileStorageKey, JSON.stringify(profile));
+    try {
+      window.localStorage.setItem(studentProfileStorageKey, JSON.stringify(profile));
+    } catch (error) {
+      console.warn('Cloud profile restored, but local profile caching failed.', error);
+    }
   } catch (error) {
     console.error('Could not load the student profile from Firebase.', error);
     profileFormError.textContent = 'Could not load the saved profile from the cloud. Check your connection and Firebase access rules.';
     profileFormError.hidden = false;
+  }
+}
+
+function showStudentAuthError(error) {
+  const messages = {
+    'auth/email-already-in-use': 'An account already uses this email. Sign in instead.',
+    'auth/invalid-credential': 'Email or password is incorrect.',
+    'auth/weak-password': 'Choose a password with at least 6 characters.',
+    'auth/operation-not-allowed': 'Email and password sign-in is not enabled in Firebase Authentication.',
+    'auth/too-many-requests': 'Too many attempts. Wait a little and try again.',
+    'auth/network-request-failed': 'Could not reach Firebase. Check your internet connection.',
+  };
+  showToast(messages[error.code] || 'Account request failed. Check the email, password, and Firebase Authentication settings.');
+}
+
+function initializeStudentAuthentication(firebase) {
+  if (studentAuthInitialized) return;
+  studentAuthInitialized = true;
+  firebase.authApi.onAuthStateChanged(firebase.auth, async (user) => {
+    signedInStudent = user;
+    studentAuthStatus.textContent = user ? `Signed in · ${user.email}` : 'Not signed in';
+    studentEmailInput.readOnly = Boolean(user);
+    studentSaveProfileButton.disabled = !user;
+    studentCreateAccountButton.hidden = Boolean(user);
+    studentSignInButton.hidden = Boolean(user);
+    studentSignOutButton.hidden = !user;
+    if (!user) {
+      studentPasswordInput.value = '';
+      return;
+    }
+
+    const enteredEmail = studentEmailInput.value.trim().toLocaleLowerCase();
+    if (enteredEmail && enteredEmail !== (user.email || '').toLocaleLowerCase()) {
+      applyStudentProfile({});
+    }
+    studentEmailInput.value = user.email || '';
+    try {
+      const fs = firebase.firestore;
+      const snapshot = await fs.getDoc(fs.doc(firebase.db, 'studentProfiles', user.uid));
+      if (!firebase.auth.currentUser || firebase.auth.currentUser.uid !== user.uid || !snapshot.exists()) return;
+      const profile = snapshot.data();
+      if (profile.ownerUid !== user.uid) {
+        throw new TypeError('The saved student profile owner does not match the signed-in account.');
+      }
+      applyStudentProfile(profile);
+      try {
+        window.localStorage.setItem(studentProfileStorageKey, JSON.stringify(profile));
+      } catch (error) {
+        console.warn('Cloud profile restored, but local profile caching failed.', error);
+      }
+      showToast(`Welcome back, ${profile.fullName || user.email}. Your profile was restored.`);
+    } catch (error) {
+      console.error('Could not restore the signed-in student profile.', error);
+      profileFormError.textContent = 'Signed in, but the cloud profile could not be loaded. Check Firestore rules.';
+      profileFormError.hidden = false;
+    }
+  });
+}
+
+async function createStudentAccount() {
+  const firebase = window.SomalinkFirebase;
+  const email = studentEmailInput.value.trim().toLocaleLowerCase();
+  const password = studentPasswordInput.value;
+  if (!firebase || !email || !studentEmailInput.checkValidity() || password.length < 6) {
+    showToast('Enter a valid university email and a password of at least 6 characters.');
+    return;
+  }
+  try {
+    await firebase.authReady;
+    await firebase.authApi.createUserWithEmailAndPassword(firebase.auth, email, password);
+    showToast('Account created. Complete your profile, then save it.');
+  } catch (error) {
+    console.error('Could not create student Firebase account.', error);
+    showStudentAuthError(error);
+  }
+}
+
+async function signInStudent() {
+  const firebase = window.SomalinkFirebase;
+  const email = studentEmailInput.value.trim().toLocaleLowerCase();
+  const password = studentPasswordInput.value;
+  if (!firebase || !email || !studentEmailInput.checkValidity() || !password) {
+    showToast('Enter your university email and password.');
+    return;
+  }
+  try {
+    await firebase.authReady;
+    await firebase.authApi.signInWithEmailAndPassword(firebase.auth, email, password);
+  } catch (error) {
+    console.error('Could not sign in student Firebase account.', error);
+    showStudentAuthError(error);
   }
 }
 
@@ -524,7 +690,25 @@ try {
 }
 
 studentIdInput.addEventListener('blur', loadStudentProfileFromCloud);
-window.addEventListener('somalink-firebase-ready', loadStudentProfileFromCloud);
+studentIdInput.addEventListener('input', () => loadSavedNotificationPreferences());
+studentCreateAccountButton.addEventListener('click', createStudentAccount);
+studentSignInButton.addEventListener('click', signInStudent);
+studentSignOutButton.addEventListener('click', async () => {
+  const firebase = window.SomalinkFirebase;
+  if (!firebase) return;
+  try {
+    await firebase.authReady;
+    await firebase.authApi.signOut(firebase.auth);
+    showToast('Signed out. Your saved profile remains in your account.');
+  } catch (error) {
+    console.error('Could not sign out student account.', error);
+    showToast('Could not sign out. Try again.');
+  }
+});
+window.addEventListener('somalink-firebase-ready', (event) => {
+  initializeStudentAuthentication(window.SomalinkFirebase);
+});
+if (window.SomalinkFirebase) initializeStudentAuthentication(window.SomalinkFirebase);
 
 function notificationMatchesProfile(notification) {
   const course = document.getElementById('course-select').value;
@@ -1229,9 +1413,19 @@ studentGroupInput.addEventListener('input', () => {
 document.getElementById('profile-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   profileFormError.hidden = true;
+  if (!signedInStudent) {
+    profileFormError.textContent = 'Create an account or sign in before saving your profile.';
+    profileFormError.hidden = false;
+    return;
+  }
   const groupCode = campusData.normalizeGroupCode(studentGroupInput.value);
   if (!studentFullNameInput.value.trim() || !studentIdInput.value.trim() || !studentEmailInput.value.trim()) {
     profileFormError.textContent = 'Enter your full name, student number, and university email before saving.';
+    profileFormError.hidden = false;
+    return;
+  }
+  if ((signedInStudent.email || '').toLocaleLowerCase() !== studentEmailInput.value.trim().toLocaleLowerCase()) {
+    profileFormError.textContent = 'Your profile email must match the signed-in account.';
     profileFormError.hidden = false;
     return;
   }
@@ -1259,8 +1453,8 @@ document.getElementById('profile-form').addEventListener('submit', async (event)
     profileFormError.hidden = false;
     return;
   }
-  const studentId = studentIdInput.value.trim();
-  const photoPath = `student-profile-photos/${studentProfileDocumentId(studentId)}`;
+  const studentId = studentIdInput.value.trim().toLocaleUpperCase();
+  const photoPath = `student-profile-photos/${signedInStudent.uid}`;
   let cloudPictureUrl = profilePictureData;
   try {
     if (selectedPicture) {
@@ -1282,6 +1476,7 @@ document.getElementById('profile-form').addEventListener('submit', async (event)
   }
   const profile = {
     studentId,
+    ownerUid: signedInStudent.uid,
     fullName: studentFullNameInput.value.trim(),
     universityEmail: studentEmailInput.value.trim(),
     alternateEmail: studentAlternateEmailInput.value.trim(),
@@ -1291,13 +1486,14 @@ document.getElementById('profile-form').addEventListener('submit', async (event)
     campus: campusSelect.value,
     semester: semesterSelect.value,
     profilePicture: cloudPictureUrl,
+    notificationPreferences: currentNotificationPreferences(),
   };
   try {
     const fs = firebase.firestore;
-    await fs.setDoc(fs.doc(firebase.db, 'studentProfiles', studentProfileDocumentId(studentId)), {
+    await fs.setDoc(fs.doc(firebase.db, 'studentProfiles', signedInStudent.uid), {
       ...profile,
       updatedAt: fs.serverTimestamp(),
-    }, { merge: true });
+    });
   } catch (error) {
     console.error('Could not save the student profile to Firestore.', error);
     profileFormError.textContent = 'Profile sync failed. Check your connection and Firestore rules, then try saving again.';
@@ -1320,9 +1516,52 @@ document.getElementById('profile-form').addEventListener('submit', async (event)
   showToast('Student profile saved. Lecturers can identify you by student number.');
 });
 
-document.getElementById('notification-preferences-form').addEventListener('submit', (event) => {
+async function saveNotificationPreferences(showConfirmation) {
+  const studentId = studentIdInput.value.trim();
+  if (!studentId) {
+    if (showConfirmation) showToast('Add your student number to save notification preferences.');
+    return;
+  }
+  const preferences = currentNotificationPreferences();
+  try {
+    window.localStorage.setItem(
+      `${studentNotificationPreferencesStorageKey}:${studentProfileDocumentId(studentId)}`,
+      JSON.stringify(preferences),
+    );
+  } catch (error) {
+    console.error('Could not save student notification preferences locally.', error);
+    showToast('Could not save notification preferences on this device.');
+    return;
+  }
+  if (window.SomalinkFirebase && signedInStudent) {
+    try {
+      const firebase = window.SomalinkFirebase;
+      const fs = firebase.firestore;
+      const profileRef = fs.doc(firebase.db, 'studentProfiles', signedInStudent.uid);
+      const existingProfile = await fs.getDoc(profileRef);
+      if (!existingProfile.exists() || existingProfile.data().ownerUid !== signedInStudent.uid) {
+        if (showConfirmation) showToast('Save your student profile first to sync these settings across devices.');
+        return;
+      }
+      await fs.setDoc(profileRef, {
+        notificationPreferences: preferences,
+        updatedAt: fs.serverTimestamp(),
+      }, { merge: true });
+    } catch (error) {
+      console.error('Could not sync student notification preferences to Firebase.', error);
+      showToast('Saved on this device, but cloud sync failed. Check Firebase rules.');
+      return;
+    }
+  }
+  if (showConfirmation) showToast('Notification preferences saved.');
+}
+
+notificationPreferencesForm.addEventListener('submit', (event) => {
   event.preventDefault();
-  showToast('Notification preferences saved.');
+  saveNotificationPreferences(true);
+});
+notificationPreferenceInputs.forEach((input) => {
+  input.addEventListener('change', () => saveNotificationPreferences(false));
 });
 
 const settingsTabs = document.querySelectorAll('[data-settings-target]');

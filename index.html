@@ -269,16 +269,25 @@
                 <div class="avatar avatar-large" id="profile-student-avatar">S</div>
                 <div><h2 id="profile-display-name">Your student profile</h2><p id="profile-display-meta">Complete your details so lecturers can identify you.</p></div>
               </div>
-              <p class="privacy-notice">Your profile and photo sync through Firebase for this prototype and can be viewed by lecturers. There is no account authentication yet; use demo information only and do not upload sensitive personal details.</p>
+              <p class="privacy-notice">Create an account or sign in with your university email to keep your profile across devices. Only the authenticated account owner can edit or delete its saved profile. Use demo information during testing.</p>
               <p id="profile-form-error" class="form-error" role="alert" hidden></p>
               <form id="profile-form" class="profile-form">
                 <div class="form-grid">
                   <div class="profile-identity-field"><label for="student-full-name">Full name <span aria-hidden="true">*</span></label><input id="student-full-name" type="text" maxlength="100" autocomplete="name" placeholder="Enter your full name" required></div>
-                  <div class="profile-identity-field"><label for="student-id">Student number <span aria-hidden="true">*</span></label><input id="student-id" type="text" maxlength="40" autocomplete="off" placeholder="Enter your student number" required></div>
+                  <div class="profile-identity-field"><label for="student-id">Student number <span aria-hidden="true">*</span></label><input id="student-id" type="text" maxlength="40" autocomplete="off" placeholder="Enter your student number" required><small>Use the same number on another device to restore your saved cloud profile.</small></div>
                 </div>
                 <div class="form-grid">
                   <div class="profile-identity-field"><label for="student-email">University email <span aria-hidden="true">*</span></label><input id="student-email" type="email" maxlength="120" autocomplete="email" placeholder="name@uoeld.ac.ke" required></div>
                   <div class="profile-identity-field"><label for="student-alternate-email">Alternate email (optional)</label><input id="student-alternate-email" type="email" maxlength="120" autocomplete="email" placeholder="Another contact email"></div>
+                </div>
+                <div class="form-grid">
+                  <div class="profile-identity-field"><label for="student-password">Password</label><input id="student-password" type="password" minlength="6" autocomplete="current-password" placeholder="At least 6 characters" aria-describedby="student-auth-status"></div>
+                  <div class="profile-identity-field"><span class="profile-field-label">Account status</span><p id="student-auth-status" class="auth-status" role="status">Not signed in</p></div>
+                </div>
+                <div class="form-actions">
+                  <button class="button button-outline" id="student-create-account" type="button">Create account</button>
+                  <button class="button button-secondary" id="student-sign-in" type="button">Sign in</button>
+                  <button class="button button-outline" id="student-sign-out" type="button" hidden>Sign out</button>
                 </div>
                 <div class="profile-photo-field">
                   <label for="student-picture">Profile photo <span aria-hidden="true">*</span></label>
@@ -299,7 +308,7 @@
                   <div><label for="campus-select">Campus</label><select id="campus-select"><option>Main Campus</option><option>Town Campus</option></select></div>
                   <div><label for="semester-select">Semester</label><select id="semester-select"><option>Semester 2</option><option>Semester 1</option></select></div>
                 </div>
-                <button class="button button-primary" type="submit">Save profile</button>
+                <button class="button button-primary" id="student-save-profile" type="submit" disabled>Save profile</button>
               </form>
             </section>
             <section class="settings-panel" id="settings-panel-notifications" role="tabpanel" aria-labelledby="settings-tab-notifications" data-settings-panel="notifications" hidden>

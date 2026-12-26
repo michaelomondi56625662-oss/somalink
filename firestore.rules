@@ -1,0 +1,68 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function owns(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function authorizedLecturer() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/authorizedLecturers/$(request.auth.uid));
+    }
+
+    match /studentProfiles/{uid} {
+      allow get: if owns(uid) || authorizedLecturer();
+      allow list: if authorizedLecturer();
+      allow create: if owns(uid)
+        && request.resource.data.ownerUid == uid
+        && request.resource.data.universityEmail == request.auth.token.email;
+      allow update: if owns(uid)
+        && resource.data.ownerUid == uid
+        && request.resource.data.ownerUid == uid
+        && request.resource.data.universityEmail == request.auth.token.email;
+      allow delete: if owns(uid) && resource.data.ownerUid == uid;
+    }
+
+    match /lecturerProfiles/{uid} {
+      allow read: if owns(uid);
+      allow create: if owns(uid) && request.resource.data.ownerUid == uid
+        && request.resource.data.email == request.auth.token.email;
+      allow update: if owns(uid)
+        && resource.data.ownerUid == uid
+        && request.resource.data.ownerUid == uid
+        && request.resource.data.email == request.auth.token.email;
+      allow delete: if owns(uid) && resource.data.ownerUid == uid;
+    }
+
+    match /authorizedLecturers/{uid} {
+      allow read, write: if false;
+    }
+
+    match /alerts/{alertId} {
+      allow read: if signedIn();
+      allow create: if authorizedLecturer()
+        && request.resource.data.keys().hasOnly(['unitCode', 'message', 'urgent', 'createdAt'])
+        && request.resource.data.unitCode is string
+        && request.resource.data.message is string
+        && request.resource.data.urgent is bool
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if authorizedLecturer();
+    }
+
+    match /stats/pilotViews {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['totalViews', 'lastViewedAt'])
+        && request.resource.data.totalViews == 1
+        && request.resource.data.lastViewedAt == request.time;
+      allow update: if request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['totalViews', 'lastViewedAt'])
+        && request.resource.data.totalViews == resource.data.totalViews + 1
+        && request.resource.data.lastViewedAt == request.time;
+      allow delete: if false;
+    }
+  }
+}

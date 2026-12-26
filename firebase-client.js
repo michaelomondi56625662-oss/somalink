@@ -31,6 +31,16 @@ import {
   uploadString,
   getDownloadURL,
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js';
+import {
+  getAuth,
+  onAuthStateChanged,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  signOut,
+  updateProfile,
+  setPersistence,
+  browserLocalPersistence,
+} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyDPJmAtc-e0zRdIKIZc1IT_Wp948r9ig4',
@@ -45,6 +55,8 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const storage = getStorage(app);
+const auth = getAuth(app);
+const authReady = setPersistence(auth, browserLocalPersistence);
 
 let analytics = null;
 const analyticsReady = isSupported()
@@ -66,6 +78,8 @@ window.SomalinkFirebase = {
   app,
   db,
   storage,
+  auth,
+  authReady,
   analyticsReady,
   logEvent(name, parameters = {}) {
     return analyticsReady.then((instance) => {
@@ -97,6 +111,14 @@ window.SomalinkFirebase = {
     uploadString,
     getDownloadURL,
   },
+  authApi: {
+    onAuthStateChanged,
+    createUserWithEmailAndPassword,
+    signInWithEmailAndPassword,
+    signOut,
+    updateProfile,
+    setPersistence,
+  },
 };
 
 const pilotViewsRef = doc(db, 'stats', 'pilotViews');
@@ -112,5 +134,5 @@ runTransaction(db, async (transaction) => {
 });
 
 window.dispatchEvent(new CustomEvent('somalink-firebase-ready', {
-  detail: { app, db, storage },
+  detail: { app, db, storage, auth },
 }));

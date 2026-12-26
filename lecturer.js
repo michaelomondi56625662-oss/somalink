@@ -75,8 +75,12 @@ const lecturerProfileForm = document.getElementById('lecturer-profile-form');
 const lecturerProfileNameInput = document.getElementById('lecturer-profile-name');
 const lecturerProfileStaffIdInput = document.getElementById('lecturer-profile-staff-id');
 const lecturerProfileEmailInput = document.getElementById('lecturer-profile-email');
+const lecturerProfilePasswordInput = document.getElementById('lecturer-profile-password');
 const lecturerProfileUnitInput = document.getElementById('lecturer-profile-unit');
 const lecturerAccountStatus = document.getElementById('lecturer-account-status');
+const lecturerCreateAccountButton = document.getElementById('lecturer-create-account');
+const lecturerSignInButton = document.getElementById('lecturer-sign-in');
+const lecturerSaveProfileButton = document.getElementById('lecturer-save-profile');
 const lecturerSidebarAvatar = document.getElementById('lecturer-sidebar-avatar');
 const lecturerSidebarName = document.getElementById('lecturer-sidebar-name');
 const lecturerSidebarMeta = document.getElementById('lecturer-sidebar-meta');
@@ -92,6 +96,9 @@ let studentFlags = [];
 let studentFlagsLoadError = false;
 let matchedStudentProfile = null;
 let studentProfileLookupRequest = 0;
+let signedInLecturer = null;
+let lecturerAuthInitialized = false;
+let creatingLecturerAccount = false;
 let lecturerAssessmentRecords = [];
 let lecturerAssessmentRecordsLoadError = false;
 let lecturerUnitProgressRecords = [];
@@ -119,13 +126,38 @@ function readLecturerProfile() {
   return profile;
 }
 
+async function loadLecturerProfileFromCloud(user) {
+  const firebase = window.SomalinkFirebase;
+  if (!firebase || !user) return;
+  try {
+    const fs = firebase.firestore;
+    const snapshot = await fs.getDoc(fs.doc(firebase.db, 'lecturerProfiles', user.uid));
+    if (!firebase.auth.currentUser || firebase.auth.currentUser.uid !== user.uid || !snapshot.exists()) return;
+    const profile = snapshot.data();
+    if (profile.ownerUid !== user.uid) {
+      throw new TypeError('The saved lecturer profile owner does not match the signed-in account.');
+    }
+    applyLecturerProfile(profile);
+    try {
+      window.localStorage.setItem(lecturerProfileStorageKey, JSON.stringify(profile));
+    } catch (error) {
+      console.warn('Lecturer profile restored, but local caching failed.', error);
+    }
+    showToast(`Welcome back, ${profile.name || user.email}. Your profile was restored.`);
+  } catch (error) {
+    console.error('Could not restore lecturer profile from Firebase.', error);
+    showToast('Could not restore lecturer profile. Check connection and Firestore rules.');
+  }
+}
+
 function applyLecturerProfile(profile) {
   if (!profile) {
     lecturerAccountStatus.textContent = 'NOT SIGNED IN';
     lecturerSidebarName.textContent = 'Lecturer account';
-    lecturerSidebarMeta.textContent = 'Not signed in · Local profile';
+    lecturerSidebarMeta.textContent = 'Not signed in';
     lecturerSidebarAvatar.textContent = 'LW';
     lecturerSignOutButton.hidden = true;
+    lecturerSaveProfileButton.disabled = true;
     return;
   }
 
@@ -135,11 +167,12 @@ function applyLecturerProfile(profile) {
   if (Array.from(lecturerProfileUnitInput.options).some((option) => option.value === profile.unit)) {
     lecturerProfileUnitInput.value = profile.unit;
   }
-  lecturerAccountStatus.textContent = 'SIGNED IN';
+  lecturerAccountStatus.textContent = signedInLecturer ? 'SIGNED IN' : 'SIGN IN TO SYNC';
   lecturerSidebarName.textContent = profile.name || 'Lecturer account';
   lecturerSidebarMeta.textContent = `${profile.staffId || 'Staff number not set'} · ${profile.unit || 'Unit not set'}`;
   lecturerSidebarAvatar.textContent = getLecturerInitials(profile.name || '');
-  lecturerSignOutButton.hidden = false;
+  lecturerSignOutButton.hidden = !signedInLecturer;
+  lecturerSaveProfileButton.disabled = !signedInLecturer;
 
   if (profile.unit) {
     if (Array.from(progressUnitInput.options).some((option) => option.value === profile.unit)) {
@@ -160,16 +193,166 @@ function applyLecturerProfile(profile) {
   });
 }
 
+function showLecturerAuthError(error) {
+  const messages = {
+    'auth/email-already-in-use': 'An account already uses this email. Sign in instead.',
+    'auth/invalid-credential': 'Email or password is incorrect.',
+    'auth/weak-password': 'Choose a password with at least 6 characters.',
+    'auth/operation-not-allowed': 'Email and password sign-in is not enabled in Firebase Authentication.',
+    'auth/too-many-requests': 'Too many attempts. Wait a little and try again.',
+    'auth/network-request-failed': 'Could not reach Firebase. Check your internet connection.',
+  };
+  showToast(messages[error.code] || 'Account request failed. Check the email, password, and Firebase Authentication settings.');
+}
+
+function initializeLecturerAuthentication(firebase) {
+  if (lecturerAuthInitialized) return;
+  lecturerAuthInitialized = true;
+  firebase.authApi.onAuthStateChanged(firebase.auth, (user) => {
+    const previousUser = signedInLecturer;
+    signedInLecturer = user;
+    lecturerProfileEmailInput.readOnly = Boolean(user);
+    lecturerCreateAccountButton.hidden = Boolean(user);
+    lecturerSignInButton.hidden = Boolean(user);
+    lecturerSignOutButton.hidden = !user;
+    lecturerSaveProfileButton.disabled = !user;
+    lecturerAccountStatus.textContent = user ? 'SIGNED IN' : 'NOT SIGNED IN';
+    if (user) {
+      if (!creatingLecturerAccount) {
+        let cachedProfile = null;
+        try {
+          cachedProfile = readLecturerProfile();
+        } catch (error) {
+          console.warn('Could not inspect the cached lecturer profile.', error);
+        }
+        if (!cachedProfile || cachedProfile.email !== (user.email || '').toLocaleLowerCase()) {
+          lecturerProfileNameInput.value = '';
+          lecturerProfileStaffIdInput.value = '';
+          lecturerProfileUnitInput.value = '';
+        }
+      }
+      creatingLecturerAccount = false;
+      lecturerProfileEmailInput.value = user.email || '';
+      lecturerProfilePasswordInput.value = '';
+      loadLecturerProfileFromCloud(user);
+      renderStudentProfileLookup();
+      return;
+    }
+    lecturerProfilePasswordInput.value = '';
+    lecturerAccountStatus.textContent = 'NOT SIGNED IN';
+    lecturerSidebarMeta.textContent = previousUser ? 'Signed out · profile retained' : 'Not signed in';
+    lecturerSignOutButton.hidden = true;
+    lecturerSaveProfileButton.disabled = true;
+    if (previousUser) {
+      applyLecturerProfile({
+        name: lecturerProfileNameInput.value,
+        staffId: lecturerProfileStaffIdInput.value,
+        email: lecturerProfileEmailInput.value,
+        unit: lecturerProfileUnitInput.value,
+      });
+      lecturerAccountStatus.textContent = 'NOT SIGNED IN';
+      lecturerSidebarMeta.textContent = 'Signed out · profile retained';
+    }
+  });
+}
+
 try {
-  applyLecturerProfile(readLecturerProfile());
+  const savedLecturerProfile = readLecturerProfile();
+  if (savedLecturerProfile) {
+    lecturerProfileNameInput.value = savedLecturerProfile.name || '';
+    lecturerProfileStaffIdInput.value = savedLecturerProfile.staffId || '';
+    lecturerProfileEmailInput.value = savedLecturerProfile.email || '';
+    if (Array.from(lecturerProfileUnitInput.options).some((option) => option.value === savedLecturerProfile.unit)) {
+      lecturerProfileUnitInput.value = savedLecturerProfile.unit;
+    }
+    applyLecturerProfile(savedLecturerProfile);
+  } else {
+    applyLecturerProfile(null);
+  }
 } catch (error) {
-  console.error('Could not load lecturer profile.', error);
+  console.error('Could not load the saved lecturer profile.', error);
   applyLecturerProfile(null);
   showToast('Saved lecturer profile could not be loaded.');
 }
 
-lecturerProfileForm.addEventListener('submit', (event) => {
+window.addEventListener('somalink-firebase-ready', () => {
+  initializeLecturerAuthentication(window.SomalinkFirebase);
+});
+if (window.SomalinkFirebase) initializeLecturerAuthentication(window.SomalinkFirebase);
+
+async function saveLecturerProfile(profile, user) {
+  const firebase = window.SomalinkFirebase;
+  if (!firebase || !user) throw new Error('Sign in before saving a lecturer profile.');
+  const fs = firebase.firestore;
+  await fs.setDoc(fs.doc(firebase.db, 'lecturerProfiles', user.uid), {
+    ...profile,
+    ownerUid: user.uid,
+    updatedAt: fs.serverTimestamp(),
+  });
+  applyLecturerProfile({ ...profile, ownerUid: user.uid });
+  try {
+    window.localStorage.setItem(lecturerProfileStorageKey, JSON.stringify({ ...profile, ownerUid: user.uid }));
+  } catch (error) {
+    console.warn('Lecturer profile saved to Firebase, but local caching failed.', error);
+  }
+}
+
+async function createLecturerAccount() {
+  const firebase = window.SomalinkFirebase;
+  const email = lecturerProfileEmailInput.value.trim().toLocaleLowerCase();
+  const password = lecturerProfilePasswordInput.value;
+  const profile = {
+    name: lecturerProfileNameInput.value.trim(),
+    staffId: lecturerProfileStaffIdInput.value.trim().toLocaleUpperCase(),
+    email,
+    unit: lecturerProfileUnitInput.value,
+  };
+  if (!firebase || !lecturerProfileEmailInput.checkValidity() || password.length < 6
+      || !profile.name || !profile.staffId || !profile.unit) {
+    showToast('Complete your name, staff number, unit, university email, and a password of at least 6 characters.');
+    return;
+  }
+  try {
+    await firebase.authReady;
+    creatingLecturerAccount = true;
+    const credential = await firebase.authApi.createUserWithEmailAndPassword(firebase.auth, email, password);
+    await firebase.authApi.updateProfile(credential.user, { displayName: profile.name });
+    signedInLecturer = credential.user;
+    await saveLecturerProfile(profile, credential.user);
+    showToast('Lecturer account created and profile saved.');
+  } catch (error) {
+    creatingLecturerAccount = false;
+    console.error('Could not create lecturer account.', error);
+    showLecturerAuthError(error);
+  }
+}
+
+async function signInLecturer() {
+  const firebase = window.SomalinkFirebase;
+  const email = lecturerProfileEmailInput.value.trim().toLocaleLowerCase();
+  const password = lecturerProfilePasswordInput.value;
+  if (!firebase || !lecturerProfileEmailInput.checkValidity() || !password) {
+    showToast('Enter your university email and password.');
+    return;
+  }
+  try {
+    await firebase.authReady;
+    await firebase.authApi.signInWithEmailAndPassword(firebase.auth, email, password);
+  } catch (error) {
+    console.error('Could not sign in lecturer account.', error);
+    showLecturerAuthError(error);
+  }
+}
+
+lecturerCreateAccountButton.addEventListener('click', createLecturerAccount);
+lecturerSignInButton.addEventListener('click', signInLecturer);
+
+lecturerProfileForm.addEventListener('submit', async (event) => {
   event.preventDefault();
+  if (!signedInLecturer) {
+    showToast('Create an account or sign in before saving your lecturer profile.');
+    return;
+  }
   const profile = {
     name: lecturerProfileNameInput.value.trim(),
     staffId: lecturerProfileStaffIdInput.value.trim().toLocaleUpperCase(),
@@ -180,26 +363,39 @@ lecturerProfileForm.addEventListener('submit', (event) => {
     showToast('Complete all lecturer profile fields.');
     return;
   }
-  try {
-    window.localStorage.setItem(lecturerProfileStorageKey, JSON.stringify(profile));
-  } catch (error) {
-    console.error('Could not save lecturer profile.', error);
-    showToast('Unable to save lecturer profile in this browser.');
+  if (profile.email !== (signedInLecturer.email || '').toLocaleLowerCase()) {
+    showToast('Profile email must match the signed-in account. Sign in with the correct email.');
     return;
   }
-  applyLecturerProfile(profile);
-  showToast(`Signed in as ${profile.name}. Lecturer details saved.`);
+  try {
+    await saveLecturerProfile(profile, signedInLecturer);
+  } catch (error) {
+    console.error('Could not save lecturer profile to Firebase.', error);
+    showToast('Profile was not saved. Check your connection and Firestore owner rules.');
+    return;
+  }
+  showToast(`Lecturer profile saved for ${profile.name}.`);
 });
 
-lecturerSignOutButton.addEventListener('click', () => {
-  window.localStorage.removeItem(lecturerProfileStorageKey);
-  lecturerProfileForm.reset();
-  applyLecturerProfile(null);
-  showToast('Lecturer profile signed out.');
+lecturerSignOutButton.addEventListener('click', async () => {
+  const firebase = window.SomalinkFirebase;
+  if (!firebase) return;
+  try {
+    await firebase.authReady;
+    await firebase.authApi.signOut(firebase.auth);
+    showToast('Signed out. Your saved lecturer profile remains in your account.');
+  } catch (error) {
+    console.error('Could not sign out lecturer account.', error);
+    showToast('Could not sign out. Try again.');
+  }
 });
 
 lecturerAlertForm.addEventListener('submit', async (event) => {
   event.preventDefault();
+  if (!signedInLecturer) {
+    showToast('Sign in with an approved lecturer account before publishing alerts.');
+    return;
+  }
   const unitCode = alertUnitCodeInput.value.trim().toLocaleUpperCase();
   const message = alertMessageInput.value.trim();
   if (alertPinInput.value !== '2027') {
@@ -268,12 +464,23 @@ async function renderStudentProfileLookup() {
   if (!profile || typeof profile.studentId !== 'string' || profile.studentId.trim().toLocaleUpperCase() !== studentId) {
     try {
       const firebase = window.SomalinkFirebase;
-      if (firebase) {
+      if (firebase && firebase.auth.currentUser) {
         const fs = firebase.firestore;
-        const profileRef = fs.doc(firebase.db, 'studentProfiles', encodeURIComponent(studentId));
-        const snapshot = await fs.getDoc(profileRef);
+        const profileQuery = fs.query(
+          fs.collection(firebase.db, 'studentProfiles'),
+          fs.where('studentId', '==', studentId),
+        );
+        const snapshot = await fs.getDocs(profileQuery);
         if (requestId !== studentProfileLookupRequest) return;
-        profile = snapshot.exists() ? snapshot.data() : null;
+        const matchingDocument = snapshot.docs.find((item) => {
+          const itemProfile = item.data();
+          return typeof itemProfile.studentId === 'string'
+            && itemProfile.studentId.trim().toLocaleUpperCase() === studentId;
+        });
+        profile = matchingDocument ? matchingDocument.data() : null;
+      } else {
+        studentProfileLookupMessage.textContent = 'Sign in with your lecturer account to search student profiles across devices.';
+        return;
       }
     } catch (error) {
       console.error('Could not load the student profile from Firebase.', error);
