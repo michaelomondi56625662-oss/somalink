@@ -19,6 +19,39 @@ function showToast(message) {
   toastTimer = setTimeout(() => toast.classList.remove('is-visible'), 3200);
 }
 
+function startLiveAlerts() {
+  if (!window.SomalinkFirebase) return;
+  const firebase = window.SomalinkFirebase;
+  const fs = firebase.firestore;
+  const alertContainer = document.getElementById('student-live-alerts');
+  const alertsQuery = fs.query(
+    fs.collection(firebase.db, 'alerts'),
+    fs.orderBy('createdAt', 'desc'),
+    fs.limit(10),
+  );
+
+  fs.onSnapshot(alertsQuery, (snapshot) => {
+    alertContainer.replaceChildren();
+    snapshot.forEach((alertDoc) => {
+      const alert = alertDoc.data();
+      const item = document.createElement('article');
+      item.className = `student-alert${alert.urgent ? ' is-urgent' : ''}`;
+      const label = document.createElement('strong');
+      label.textContent = alert.urgent ? `URGENT · ${alert.unitCode || 'UNIT'}` : alert.unitCode || 'UNIT';
+      const message = document.createElement('span');
+      message.textContent = typeof alert.message === 'string' ? alert.message : '';
+      item.append(label, message);
+      alertContainer.append(item);
+    });
+    alertContainer.hidden = snapshot.empty;
+  }, (error) => {
+    console.warn('Could not listen for live SomaLink alerts.', error);
+  });
+}
+
+window.addEventListener('somalink-firebase-ready', startLiveAlerts);
+if (window.SomalinkFirebase) startLiveAlerts();
+
 function readClassSchedule() {
   try {
     const stored = window.localStorage.getItem(scheduleStorageKey);

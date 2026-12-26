@@ -52,6 +52,23 @@
 
           <div class="lecturer-notice"><strong>Lecturer workspace preview.</strong> In this prototype, bookings and student alerts sync only between Somalink pages in this browser. Real lecturer access and campus-wide notifications require university authentication and a shared service.</div>
 
+          <section class="lecturer-bookings lecturer-alert-panel" aria-labelledby="lecturer-alert-heading">
+            <div class="section-heading">
+              <div><span class="section-kicker">LIVE STUDENT ALERT</span><h2 id="lecturer-alert-heading">Post a unit alert</h2><p>Send a message or venue change to students immediately. Prototype PIN: 2027.</p></div>
+            </div>
+            <form id="lecturer-alert-form" class="flag-form">
+              <div class="form-grid">
+                <div><label for="alert-unit-code">Unit Code</label><input id="alert-unit-code" type="text" maxlength="40" placeholder="e.g. MATH111" required></div>
+                <div><label for="alert-pin">Lecturer PIN</label><input id="alert-pin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" placeholder="4-digit PIN" required></div>
+              </div>
+              <div class="form-grid">
+                <label class="toggle-row lecturer-urgent-toggle"><span><strong>Urgent alert</strong><small>Highlight this alert for students</small></span><input id="alert-urgent" type="checkbox"><i></i></label>
+              </div>
+              <div><label for="alert-message">Message / Venue Change</label><textarea id="alert-message" maxlength="280" placeholder="Write the update for students" required></textarea></div>
+              <button class="button button-primary" type="submit">Publish alert</button>
+            </form>
+          </section>
+
           <nav class="lecturer-section-nav" aria-label="Lecturer workspace sections">
             <a href="#lecturer-profile-section">Account</a>
             <a href="#assessment-schedule-heading">Schedule</a>

@@ -1,10 +1,10 @@
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-app.js';
-import { getFirestore } from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js';
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getFirestore } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import {
   getAnalytics,
   isSupported,
   logEvent,
-} from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-analytics.js';
+} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js';
 import {
   collection,
   doc,
@@ -17,10 +17,13 @@ import {
   onSnapshot,
   query,
   where,
+  orderBy,
+  limit,
+  runTransaction,
   serverTimestamp,
   Timestamp,
   writeBatch,
-} from 'https://www.gstatic.com/firebasejs/11.0.0/firebase-firestore.js';
+} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyDPJmAtc-e0zRdIKIZc1IT_Wp948r9ig4',
@@ -72,11 +75,26 @@ window.SomalinkFirebase = {
     onSnapshot,
     query,
     where,
+    orderBy,
+    limit,
+    runTransaction,
     serverTimestamp,
     Timestamp,
     writeBatch,
   },
 };
+
+const pilotViewsRef = doc(db, 'stats', 'pilotViews');
+runTransaction(db, async (transaction) => {
+  const snapshot = await transaction.get(pilotViewsRef);
+  const currentViews = snapshot.exists() ? Number(snapshot.data().totalViews || 0) : 0;
+  transaction.set(pilotViewsRef, {
+    totalViews: currentViews + 1,
+    lastViewedAt: serverTimestamp(),
+  }, { merge: true });
+}).catch((error) => {
+  console.warn('Could not update the SomaLink pilot page-view counter.', error);
+});
 
 window.dispatchEvent(new CustomEvent('somalink-firebase-ready', {
   detail: { app, db },

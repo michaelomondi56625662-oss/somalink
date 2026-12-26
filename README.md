@@ -38,3 +38,5 @@ The home page's sponsored cards are visual examples only; their offers and call-
 ## Firebase setup
 
 The browser app initializes Firebase through ES module CDN imports and does not require npm. Firestore and Firebase Analytics use the SomaLink Firebase project configured in `firebase-client.js`. Run the app from a local HTTP server or HTTPS origin because browser service workers and Firebase modules require secure contexts.
+
+The lecturer workspace publishes unit alerts to the Firestore `alerts` collection after entering the prototype PIN `2027`, and the student home screen listens for those alerts in real time. Each app open silently increments `stats/pilotViews.totalViews` for the pilot page-view counter.

@@ -81,6 +81,11 @@ const lecturerSidebarAvatar = document.getElementById('lecturer-sidebar-avatar')
 const lecturerSidebarName = document.getElementById('lecturer-sidebar-name');
 const lecturerSidebarMeta = document.getElementById('lecturer-sidebar-meta');
 const lecturerSignOutButton = document.getElementById('lecturer-sign-out');
+const lecturerAlertForm = document.getElementById('lecturer-alert-form');
+const alertUnitCodeInput = document.getElementById('alert-unit-code');
+const alertMessageInput = document.getElementById('alert-message');
+const alertUrgentInput = document.getElementById('alert-urgent');
+const alertPinInput = document.getElementById('alert-pin');
 const assessmentUnits = ['MATH111', 'MATH112', 'COMP111', 'COMP112', 'PHY111', 'STAT111', 'SHUM111', 'PHY PRAC'];
 let toastTimer;
 let studentFlags = [];
@@ -190,6 +195,39 @@ lecturerSignOutButton.addEventListener('click', () => {
   lecturerProfileForm.reset();
   applyLecturerProfile(null);
   showToast('Lecturer profile signed out.');
+});
+
+lecturerAlertForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const unitCode = alertUnitCodeInput.value.trim().toLocaleUpperCase();
+  const message = alertMessageInput.value.trim();
+  if (alertPinInput.value !== '2027') {
+    alertPinInput.value = '';
+    alertPinInput.focus();
+    showToast('Incorrect lecturer PIN. Alert not published.');
+    return;
+  }
+  if (!unitCode || !message) {
+    showToast('Enter a unit code and alert message.');
+    return;
+  }
+
+  try {
+    const firebase = window.SomalinkFirebase;
+    if (!firebase) throw new Error('Firebase is not connected.');
+    const fs = firebase.firestore;
+    await fs.addDoc(fs.collection(firebase.db, 'alerts'), {
+      unitCode,
+      message,
+      urgent: alertUrgentInput.checked,
+      createdAt: fs.serverTimestamp(),
+    });
+    lecturerAlertForm.reset();
+    showToast(`${unitCode} alert published to students.`);
+  } catch (error) {
+    console.error('Could not publish the lecturer alert.', error);
+    showToast('Could not publish this alert. Check your connection and Firestore rules.');
+  }
 });
 
 function readStudentProfile() {
