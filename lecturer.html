@@ -3,12 +3,15 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#000033">
+    <meta name="theme-color" content="#3d73f5">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="assets/icon-192.png">
     <title>Lecturer Workspace — Somalink</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
+    <script type="module" src="firebase-client.js"></script>
     <script src="campus-data.js" defer></script>
     <script src="lecturer.js" defer></script>
   </head>
@@ -49,7 +52,16 @@
 
           <div class="lecturer-notice"><strong>Lecturer workspace preview.</strong> In this prototype, bookings and student alerts sync only between Somalink pages in this browser. Real lecturer access and campus-wide notifications require university authentication and a shared service.</div>
 
-          <section class="lecturer-bookings lecturer-account-panel" aria-labelledby="lecturer-profile-heading">
+          <nav class="lecturer-section-nav" aria-label="Lecturer workspace sections">
+            <a href="#lecturer-profile-section">Account</a>
+            <a href="#assessment-schedule-heading">Schedule</a>
+            <a href="#student-support-section">Student support</a>
+            <a href="#unit-progress-section">Progress</a>
+            <a href="#assessment-results-section">Results</a>
+            <a href="#venue-heading">Venues</a>
+          </nav>
+
+          <section class="lecturer-bookings lecturer-account-panel" id="lecturer-profile-section" aria-labelledby="lecturer-profile-heading">
             <div class="section-heading">
               <div><span class="section-kicker">LECTURER ACCOUNT</span><h2 id="lecturer-profile-heading">Lecturer profile</h2><p>Save your account details once and use them across the workspace.</p></div>
               <span class="semester-chip" id="lecturer-account-status">NOT SIGNED IN</span>
@@ -76,7 +88,7 @@
             <article><span>BOOKED</span><strong id="lecturer-booked-count">0</strong><small>on the selected date</small></article>
           </div>
 
-          <section class="lecturer-bookings" aria-labelledby="bookings-heading">
+          <section class="lecturer-bookings" id="scheduled-lessons-heading" aria-labelledby="bookings-heading">
             <div class="section-heading">
               <div><span class="section-kicker">SCHEDULED LESSONS</span><h2 id="bookings-heading">Bookings for this date</h2></div>
               <label class="venue-date-filter"><span>Schedule date</span><input id="venue-date" type="date"></label>
@@ -84,7 +96,7 @@
             <div class="lecturer-booking-list" id="lesson-list"></div>
           </section>
 
-          <section class="lecturer-bookings student-followup-panel" aria-labelledby="assessment-schedule-heading">
+          <section class="lecturer-bookings student-followup-panel" id="assessment-schedule-section" aria-labelledby="assessment-schedule-heading">
             <div class="section-heading">
               <div><span class="section-kicker">STUDENT REMINDERS</span><h2 id="assessment-schedule-heading">Schedule a CAT or exam</h2><p>Upcoming assessments appear as live countdowns for the selected course, year, and group.</p></div>
             </div>
@@ -113,7 +125,7 @@
             <div id="scheduled-assessment-list" class="assessment-list"></div>
           </section>
 
-          <section class="lecturer-bookings student-followup-panel" aria-labelledby="student-followup-heading">
+          <section class="lecturer-bookings student-followup-panel" id="student-support-section" aria-labelledby="student-followup-heading">
             <div class="section-heading">
               <div><span class="section-kicker">STUDENT SUPPORT</span><h2 id="student-followup-heading">Send a student follow-up</h2><p>Flag a specific student so the notice appears under Notifications in their profile.</p></div>
             </div>
@@ -158,7 +170,7 @@
             <div id="lecturer-flag-list" class="assessment-list"></div>
           </section>
 
-          <section class="lecturer-bookings student-followup-panel" aria-labelledby="assessment-upload-heading">
+          <section class="lecturer-bookings student-followup-panel" id="unit-progress-section" aria-labelledby="unit-progress-heading">
             <div class="section-heading">
               <div><span class="section-kicker">SYLLABUS COVERAGE</span><h2 id="unit-progress-heading">Update class unit progress</h2><p>Use your knowledge of the syllabus to rate how much of this unit has been covered for the whole class. One point on the 1–10 scale equals 10%.</p></div>
             </div>
@@ -181,7 +193,7 @@
             <div id="unit-progress-list" class="assessment-list"></div>
           </section>
 
-          <section class="lecturer-bookings student-followup-panel" aria-labelledby="assessment-upload-heading">
+          <section class="lecturer-bookings student-followup-panel" id="assessment-results-section" aria-labelledby="assessment-upload-heading">
             <div class="section-heading">
               <div><span class="section-kicker">ASSESSMENT RECORDS</span><h2 id="assessment-upload-heading">Upload CAT or exam results</h2><p>Set the assessment details once, then add a single student or import a class list. Results appear in each student’s read-only Privacy tab.</p></div>
             </div>
@@ -232,7 +244,7 @@
             <div id="assessment-record-list" class="assessment-list"></div>
           </section>
 
-          <section class="venue-directory lecturer-venue-directory" aria-labelledby="venue-heading">
+          <section class="venue-directory lecturer-venue-directory" id="venue-section" aria-labelledby="venue-heading">
             <div class="section-heading venue-heading">
               <div><span class="section-kicker">ROOM FINDER</span><h2 id="venue-heading">Campus venue availability</h2><p>Choose a date to see booked time slots and free venues.</p></div>
             </div>

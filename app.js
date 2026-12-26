@@ -1071,7 +1071,11 @@ document.querySelectorAll('[data-remind]').forEach((button) => {
   });
 });
 
-document.getElementById('reminder-button').addEventListener('click', () => showToast('Choose a deadline below and tap “Remind me”.'));
+document.getElementById('reminder-button').addEventListener('click', () => {
+  const deadlineList = document.querySelector('.deadline-list');
+  deadlineList.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  showToast('Choose a deadline below and tap “Remind me”.');
+});
 
 const slotDialog = document.getElementById('slot-dialog');
 const slotDate = document.getElementById('slot-date');

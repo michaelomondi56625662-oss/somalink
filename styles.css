@@ -369,6 +369,9 @@ h1 { margin: 0 0 7px; color: var(--uoe-blue); font-family: Manrope, sans-serif; 
 .lecturer-bookings { padding: 14px; border: 1px solid rgb(0 0 51 / 14%); border-radius: 9px; background: white; }
 .lecturer-account-panel { margin-bottom: 21px; }
 .lecturer-account-panel .form-actions { display: flex; gap: 8px; }
+.lecturer-section-nav { display: flex; flex-wrap: wrap; gap: 7px; margin: -6px 0 21px; }
+.lecturer-section-nav a { min-height: 34px; padding: 9px 11px; border: 1px solid rgb(0 0 51 / 14%); border-radius: 7px; background: white; color: var(--uoe-blue-deep); font-size: 8px; font-weight: 700; text-decoration: none; }
+.lecturer-section-nav a:hover { border-color: var(--uoe-brown); background: rgb(222 184 135 / 12%); }
 .lecturer-bookings .section-heading { align-items: center; }
 .lecturer-booking-list { display: grid; gap: 7px; }
 .lecturer-booking-card { display: grid; grid-template-columns: 115px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px; border: 1px solid rgb(0 0 51 / 14%); border-radius: 7px; background: var(--uoe-white); }

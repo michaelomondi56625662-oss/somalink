@@ -135,6 +135,15 @@ function applyLecturerProfile(profile) {
   lecturerSidebarAvatar.textContent = getLecturerInitials(profile.name || '');
   lecturerSignOutButton.hidden = false;
 
+  if (profile.unit) {
+    if (Array.from(progressUnitInput.options).some((option) => option.value === profile.unit)) {
+      progressUnitInput.value = profile.unit;
+    }
+    if (Array.from(recordUnitInput.options).some((option) => option.value === profile.unit)) {
+      recordUnitInput.value = profile.unit;
+    }
+  }
+
   [
     progressLecturerInput,
     recordLecturerInput,
