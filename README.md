@@ -11,7 +11,7 @@ An academic prototype for mutual collaboration between students and lecturers at
 - A separate lecturer workspace for date-specific room availability, lesson and assessment scheduling, and hiding rooms booked during the selected lesson time until the booking is cancelled
 - CAT and exam schedules require at least two different invigilators
 - Student-facing cohort notices for scheduled or cancelled lessons, filtered by course, year, and class group
-- Lecturer-reported syllabus progress for Year 1 Computer Science units (MATH111, MATH112, COMP111, COMP112, PHY111, STAT111, SHUM111, and PHY PRAC), using a 1–10 scale mapped to 10–100%; the Journey overall is the average across eight units, with units not yet updated counted as 0%
+- Lecturer-reported class-wide syllabus progress for Year 1 Computer Science units (MATH111, MATH112, COMP111, COMP112, PHY111, STAT111, SHUM111, and PHY PRAC), using a 1–10 scale mapped to 10–100%; the Journey overall is the average across eight units, with units not yet updated counted as 0%
 - Read-only assessment journey by year and unit; lecturers upload CAT/exam marks and missed assessments
 - Bulk CAT/exam result import from a downloadable CSV template, with row validation and duplicate-result updates
 - Lecturer flags for low marks, absenteeism, missing marks, missed assessments, coursework, and support follow-ups

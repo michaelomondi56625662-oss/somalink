@@ -29,8 +29,8 @@
           <p>Lesson and assessment schedules are stored in this browser only.</p>
         </div>
         <div class="student-profile">
-          <div class="avatar avatar-purple">LW</div>
-          <div><strong>Lecturer workspace</strong><small>Demo access · Not authenticated</small></div>
+          <div class="avatar avatar-purple" id="lecturer-sidebar-avatar">LW</div>
+          <div><strong id="lecturer-sidebar-name">Lecturer account</strong><small id="lecturer-sidebar-meta">Not signed in · Local profile</small></div>
         </div>
       </aside>
 
@@ -48,6 +48,27 @@
           </div>
 
           <div class="lecturer-notice"><strong>Lecturer workspace preview.</strong> In this prototype, bookings and student alerts sync only between Somalink pages in this browser. Real lecturer access and campus-wide notifications require university authentication and a shared service.</div>
+
+          <section class="lecturer-bookings lecturer-account-panel" aria-labelledby="lecturer-profile-heading">
+            <div class="section-heading">
+              <div><span class="section-kicker">LECTURER ACCOUNT</span><h2 id="lecturer-profile-heading">Lecturer profile</h2><p>Save your account details once and use them across the workspace.</p></div>
+              <span class="semester-chip" id="lecturer-account-status">NOT SIGNED IN</span>
+            </div>
+            <form id="lecturer-profile-form" class="flag-form">
+              <div class="form-grid">
+                <div><label for="lecturer-profile-name">Lecturer name</label><input id="lecturer-profile-name" type="text" maxlength="80" placeholder="Enter your full name" required></div>
+                <div><label for="lecturer-profile-staff-id">Staff number</label><input id="lecturer-profile-staff-id" type="text" maxlength="40" autocomplete="off" placeholder="Enter your staff number" required></div>
+              </div>
+              <div class="form-grid">
+                <div><label for="lecturer-profile-email">University email</label><input id="lecturer-profile-email" type="email" maxlength="120" placeholder="name@uoeld.ac.ke" required></div>
+                <div><label for="lecturer-profile-unit">Assigned unit</label><select id="lecturer-profile-unit" required><option value="">Select unit</option><option>MATH111</option><option>MATH112</option><option>COMP111</option><option>COMP112</option><option>PHY111</option><option>STAT111</option><option>SHUM111</option><option>PHY PRAC</option></select></div>
+              </div>
+              <div class="form-actions">
+                <button class="button button-primary" type="submit">Save and sign in</button>
+                <button class="button button-outline" id="lecturer-sign-out" type="button" hidden>Sign out</button>
+              </div>
+            </form>
+          </section>
 
           <div class="lecturer-stats">
             <article><span>VENUES</span><strong id="lecturer-venue-count">76</strong><small>in the campus directory</small></article>
@@ -139,15 +160,12 @@
 
           <section class="lecturer-bookings student-followup-panel" aria-labelledby="assessment-upload-heading">
             <div class="section-heading">
-              <div><span class="section-kicker">SYLLABUS COVERAGE</span><h2 id="unit-progress-heading">Update a student’s unit progress</h2><p>Use your knowledge of the syllabus to rate how much of this unit has been covered. One point on the 1–10 scale equals 10%.</p></div>
+              <div><span class="section-kicker">SYLLABUS COVERAGE</span><h2 id="unit-progress-heading">Update class unit progress</h2><p>Use your knowledge of the syllabus to rate how much of this unit has been covered for the whole class. One point on the 1–10 scale equals 10%.</p></div>
             </div>
             <p class="lecturer-notice"><strong>Prototype privacy note.</strong> Progress entries are stored in this browser only. The lecturer workspace is not authenticated; use demo data only.</p>
             <p id="unit-progress-error" class="form-error" role="alert" hidden>Saved unit progress could not be loaded. Updating progress is disabled to avoid overwriting it.</p>
             <form id="unit-progress-form" class="flag-form" aria-labelledby="unit-progress-heading">
-              <div class="form-grid">
-                <div><label for="progress-student-id">Student number</label><input id="progress-student-id" type="text" maxlength="40" autocomplete="off" required></div>
-                <div><label for="progress-lecturer">Lecturer name</label><input id="progress-lecturer" type="text" maxlength="80" required></div>
-              </div>
+              <div><label for="progress-lecturer">Lecturer name</label><input id="progress-lecturer" type="text" maxlength="80" required></div>
               <div class="form-grid">
                 <div><label for="progress-course">Course</label><select id="progress-course" required><option>BSc Computer Science</option><option>BSc Mathematics</option><option>BSc Education</option></select></div>
                 <div><label for="progress-unit">Unit</label><select id="progress-unit" required><option>MATH111</option><option>MATH112</option><option>COMP111</option><option>COMP112</option><option>PHY111</option><option>STAT111</option><option>SHUM111</option><option>PHY PRAC</option></select></div>

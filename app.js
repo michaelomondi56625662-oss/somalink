@@ -759,7 +759,7 @@ function readLecturerUnitProgress() {
   const records = JSON.parse(stored);
   const validRecord = (record) => record
     && typeof record.id === 'string'
-    && typeof record.studentId === 'string'
+    && (record.studentId === undefined || typeof record.studentId === 'string')
     && ['BSc Computer Science', 'BSc Mathematics', 'BSc Education'].includes(record.course)
     && [1, 2, 3, 4].includes(Number(record.year))
     && [1, 2].includes(Number(record.semester))
@@ -779,7 +779,6 @@ function readLecturerUnitProgress() {
 function renderUnitProgress() {
   unitGrid.replaceChildren();
   journeyProgressError.hidden = true;
-  const studentId = studentIdInput.value.trim().toLocaleUpperCase();
   const course = courseSelect.value;
   const year = Number(yearSelect.value);
   const semester = Number(semesterSelect.value.replace('Semester ', ''));
@@ -789,9 +788,7 @@ function renderUnitProgress() {
   let records;
   try {
     records = readLecturerUnitProgress().filter((record) => (
-      studentId
-      && record.studentId.trim().toLocaleUpperCase() === studentId
-      && record.course === course
+      record.course === course
       && Number(record.year) === year
       && Number(record.semester) === semester
     ));
@@ -834,7 +831,7 @@ function renderUnitProgress() {
     details.append(categoryLabel, heading);
     const percentage = document.createElement('strong');
     percentage.className = 'unit-percent';
-    percentage.textContent = studentId ? `${percent}%` : '—';
+    percentage.textContent = `${percent}%`;
     head.append(code, details, percentage);
 
     const progressTrack = document.createElement('div');
@@ -843,25 +840,23 @@ function renderUnitProgress() {
     progressTrack.setAttribute('aria-label', `${unit} syllabus progress`);
     progressTrack.setAttribute('aria-valuemin', '0');
     progressTrack.setAttribute('aria-valuemax', '100');
-    progressTrack.setAttribute('aria-valuenow', String(studentId ? percent : 0));
+    progressTrack.setAttribute('aria-valuenow', String(percent));
     const progressBar = document.createElement('span');
-    progressBar.style.width = `${studentId ? percent : 0}%`;
+    progressBar.style.width = `${percent}%`;
     progressTrack.append(progressBar);
 
     const meta = document.createElement('p');
     meta.className = 'unit-progress-meta';
-    meta.textContent = !studentId
-      ? 'Add your student number in Profile to view lecturer updates.'
-      : record
-        ? `Scale ${record.scale}/10 · ${record.lecturer} · Updated ${new Date(record.createdAt).toLocaleDateString()}`
-        : 'No lecturer update yet.';
+    meta.textContent = record
+      ? `Scale ${record.scale}/10 · ${record.lecturer} · Updated ${new Date(record.createdAt).toLocaleDateString()}`
+      : 'No lecturer update yet.';
     card.append(head, progressTrack, meta);
     unitGrid.append(card);
   });
 
-  const overallPercent = studentId ? Math.round(totalPercent / journeyUnits.length) : null;
-  journeyOverallPercent.textContent = overallPercent === null ? '—' : `${overallPercent}%`;
-  journeyUnitsUpdated.textContent = `${studentId ? latestByUnit.size : '—'} / ${journeyUnits.length}`;
+  const overallPercent = Math.round(totalPercent / journeyUnits.length);
+  journeyOverallPercent.textContent = `${overallPercent}%`;
+  journeyUnitsUpdated.textContent = `${latestByUnit.size} / ${journeyUnits.length}`;
   journeyOverallTrackContainer.setAttribute('aria-valuenow', String(overallPercent || 0));
   journeyOverallTrack.style.width = `${overallPercent || 0}%`;
 }

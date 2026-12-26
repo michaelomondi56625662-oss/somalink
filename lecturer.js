@@ -5,6 +5,7 @@ const studentProfileStorageKey = campusData.studentProfileStorageKey;
 const assessmentRecordsStorageKey = campusData.assessmentRecordsStorageKey;
 const unitProgressStorageKey = campusData.unitProgressStorageKey;
 const assessmentEntryPreferencesStorageKey = 'somalink-assessment-entry-preferences-v1';
+const lecturerProfileStorageKey = 'somalink-lecturer-profile-v1';
 const toast = document.getElementById('toast');
 const venueList = document.getElementById('venue-groups');
 const venueDateInput = document.getElementById('venue-date');
@@ -45,7 +46,6 @@ const unitProgressForm = document.getElementById('unit-progress-form');
 const unitProgressError = document.getElementById('unit-progress-error');
 const unitProgressList = document.getElementById('unit-progress-list');
 const unitProgressCount = document.getElementById('unit-progress-count');
-const progressStudentIdInput = document.getElementById('progress-student-id');
 const progressLecturerInput = document.getElementById('progress-lecturer');
 const progressCourseInput = document.getElementById('progress-course');
 const progressUnitInput = document.getElementById('progress-unit');
@@ -71,6 +71,16 @@ const assessmentCsvMessage = document.getElementById('assessment-import-message'
 const assessmentCsvIssues = document.getElementById('assessment-import-issues');
 const importAssessmentCsvButton = document.getElementById('import-assessment-csv');
 const downloadAssessmentTemplateButton = document.getElementById('download-assessment-template');
+const lecturerProfileForm = document.getElementById('lecturer-profile-form');
+const lecturerProfileNameInput = document.getElementById('lecturer-profile-name');
+const lecturerProfileStaffIdInput = document.getElementById('lecturer-profile-staff-id');
+const lecturerProfileEmailInput = document.getElementById('lecturer-profile-email');
+const lecturerProfileUnitInput = document.getElementById('lecturer-profile-unit');
+const lecturerAccountStatus = document.getElementById('lecturer-account-status');
+const lecturerSidebarAvatar = document.getElementById('lecturer-sidebar-avatar');
+const lecturerSidebarName = document.getElementById('lecturer-sidebar-name');
+const lecturerSidebarMeta = document.getElementById('lecturer-sidebar-meta');
+const lecturerSignOutButton = document.getElementById('lecturer-sign-out');
 const assessmentUnits = ['MATH111', 'MATH112', 'COMP111', 'COMP112', 'PHY111', 'STAT111', 'SHUM111', 'PHY PRAC'];
 let toastTimer;
 let studentFlags = [];
@@ -88,6 +98,83 @@ function showToast(message) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => toast.classList.remove('is-visible'), 3200);
 }
+
+function getLecturerInitials(name) {
+  return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toLocaleUpperCase() || 'LW';
+}
+
+function readLecturerProfile() {
+  const stored = window.localStorage.getItem(lecturerProfileStorageKey);
+  if (!stored) return null;
+  const profile = JSON.parse(stored);
+  if (!profile || typeof profile !== 'object' || Array.isArray(profile)) {
+    throw new TypeError('Saved lecturer profile has an unexpected format.');
+  }
+  return profile;
+}
+
+function applyLecturerProfile(profile) {
+  if (!profile) {
+    lecturerAccountStatus.textContent = 'NOT SIGNED IN';
+    lecturerSidebarName.textContent = 'Lecturer account';
+    lecturerSidebarMeta.textContent = 'Not signed in · Local profile';
+    lecturerSidebarAvatar.textContent = 'LW';
+    lecturerSignOutButton.hidden = true;
+    return;
+  }
+
+  lecturerProfileNameInput.value = typeof profile.name === 'string' ? profile.name : '';
+  lecturerProfileStaffIdInput.value = typeof profile.staffId === 'string' ? profile.staffId : '';
+  lecturerProfileEmailInput.value = typeof profile.email === 'string' ? profile.email : '';
+  if (Array.from(lecturerProfileUnitInput.options).some((option) => option.value === profile.unit)) {
+    lecturerProfileUnitInput.value = profile.unit;
+  }
+  lecturerAccountStatus.textContent = 'SIGNED IN';
+  lecturerSidebarName.textContent = profile.name || 'Lecturer account';
+  lecturerSidebarMeta.textContent = `${profile.staffId || 'Staff number not set'} · ${profile.unit || 'Unit not set'}`;
+  lecturerSidebarAvatar.textContent = getLecturerInitials(profile.name || '');
+  lecturerSignOutButton.hidden = false;
+
+  [
+    progressLecturerInput,
+    recordLecturerInput,
+    document.getElementById('flag-lecturer'),
+    document.getElementById('lesson-lecturer'),
+  ].forEach((input) => {
+    if (input && !input.value) input.value = profile.name || '';
+  });
+}
+
+try {
+  applyLecturerProfile(readLecturerProfile());
+} catch (error) {
+  console.error('Could not load lecturer profile.', error);
+  applyLecturerProfile(null);
+  showToast('Saved lecturer profile could not be loaded.');
+}
+
+lecturerProfileForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const profile = {
+    name: lecturerProfileNameInput.value.trim(),
+    staffId: lecturerProfileStaffIdInput.value.trim().toLocaleUpperCase(),
+    email: lecturerProfileEmailInput.value.trim().toLocaleLowerCase(),
+    unit: lecturerProfileUnitInput.value,
+  };
+  if (!profile.name || !profile.staffId || !profile.email || !profile.unit) {
+    showToast('Complete all lecturer profile fields.');
+    return;
+  }
+  try {
+    window.localStorage.setItem(lecturerProfileStorageKey, JSON.stringify(profile));
+  } catch (error) {
+    console.error('Could not save lecturer profile.', error);
+    showToast('Unable to save lecturer profile in this browser.');
+    return;
+  }
+  applyLecturerProfile(profile);
+  showToast(`Signed in as ${profile.name}. Lecturer details saved.`);
+});
 
 function readStudentProfile() {
   const stored = window.localStorage.getItem(studentProfileStorageKey);
@@ -299,7 +386,7 @@ function readLecturerAssessmentRecords() {
   const records = JSON.parse(stored);
   const validRecord = (record) => record
     && typeof record.id === 'string'
-    && typeof record.studentId === 'string'
+    && (record.studentId === undefined || typeof record.studentId === 'string')
     && [1, 2, 3, 4].includes(Number(record.year))
     && (record.semester === undefined || [1, 2].includes(Number(record.semester)))
     && assessmentUnits.includes(record.unit)
@@ -395,7 +482,7 @@ function renderLecturerUnitProgress() {
     const copy = document.createElement('div');
     copy.className = 'assessment-record-copy';
     const title = document.createElement('strong');
-    title.textContent = `${record.studentId} · ${record.course} · Year ${record.year}, Semester ${record.semester} · ${record.unit}`;
+    title.textContent = `${record.course} · Year ${record.year}, Semester ${record.semester} · ${record.unit}`;
     const coverage = document.createElement('span');
     coverage.className = 'assessment-record-status is-received';
     coverage.textContent = `Scale ${record.scale}/10 · ${record.scale * 10}%`;
@@ -698,7 +785,6 @@ loadLecturerUnitProgress();
 unitProgressForm.addEventListener('submit', (event) => {
   event.preventDefault();
   if (!loadLecturerUnitProgress()) return;
-  const studentId = progressStudentIdInput.value.trim().toLocaleUpperCase();
   const course = progressCourseInput.value;
   const year = Number(progressYearInput.value);
   const semester = Number(progressSemesterInput.value);
@@ -706,8 +792,7 @@ unitProgressForm.addEventListener('submit', (event) => {
   const scale = Number(progressScaleInput.value);
   const lecturer = progressLecturerInput.value.trim();
   const matchingIndex = lecturerUnitProgressRecords.findIndex((record) => (
-    record.studentId.toLocaleUpperCase() === studentId
-    && record.course === course
+    record.course === course
     && Number(record.year) === year
     && Number(record.semester) === semester
     && record.unit === unit
@@ -716,7 +801,6 @@ unitProgressForm.addEventListener('submit', (event) => {
     id: matchingIndex === -1
       ? `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
       : lecturerUnitProgressRecords[matchingIndex].id,
-    studentId,
     course,
     year,
     semester,
@@ -736,7 +820,6 @@ unitProgressForm.addEventListener('submit', (event) => {
     return;
   }
   lecturerUnitProgressRecords = updatedRecords;
-  progressStudentIdInput.value = '';
   renderLecturerUnitProgress();
   showToast(`${unit} progress saved at ${scale * 10}%.`);
 });
