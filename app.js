@@ -695,6 +695,7 @@ function initializeStudentAuthentication(firebase) {
   if (studentAuthInitialized) return;
   studentAuthInitialized = true;
   firebase.authApi.onAuthStateChanged(firebase.auth, async (user) => {
+    const previousUser = signedInStudent;
     signedInStudent = user;
     studentAuthStatus.textContent = user ? `Signed in · ${user.email}` : 'Not signed in';
     studentEmailInput.readOnly = Boolean(user);
@@ -703,6 +704,13 @@ function initializeStudentAuthentication(firebase) {
     studentSignInButton.hidden = Boolean(user);
     studentSignOutButton.hidden = !user;
     if (!user) {
+      try {
+        window.localStorage.removeItem(studentProfileStorageKey);
+      } catch (error) {
+        console.warn('Could not clear the local student profile cache after sign-out.', error);
+      }
+      applyStudentProfile({});
+      if (previousUser) applyNotificationPreferences(getDefaultNotificationPreferences());
       studentPasswordInput.value = '';
       return;
     }
@@ -746,6 +754,7 @@ async function createStudentAccount() {
   try {
     await firebase.authReady;
     await firebase.authApi.createUserWithEmailAndPassword(firebase.auth, email, password);
+    studentPasswordInput.value = '';
     showToast('Account created. Complete your profile, then save it.');
   } catch (error) {
     console.error('Could not create student Firebase account.', error);
@@ -764,6 +773,7 @@ async function signInStudent() {
   try {
     await firebase.authReady;
     await firebase.authApi.signInWithEmailAndPassword(firebase.auth, email, password);
+    studentPasswordInput.value = '';
   } catch (error) {
     console.error('Could not sign in student Firebase account.', error);
     showStudentAuthError(error);

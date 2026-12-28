@@ -366,19 +366,15 @@ function initializeLecturerAuthentication(firebase) {
     stopLecturerQuestionFeed();
     lecturerProfilePasswordInput.value = '';
     lecturerAccountStatus.textContent = 'NOT SIGNED IN';
-    lecturerSidebarMeta.textContent = previousUser ? 'Signed out · profile retained' : 'Not signed in';
     lecturerSignOutButton.hidden = true;
     lecturerSaveProfileButton.disabled = true;
-    if (previousUser) {
-      applyLecturerProfile({
-        name: lecturerProfileNameInput.value,
-        staffId: lecturerProfileStaffIdInput.value,
-        email: lecturerProfileEmailInput.value,
-        unit: lecturerProfileUnitInput.value,
-      });
-      lecturerAccountStatus.textContent = 'NOT SIGNED IN';
-      lecturerSidebarMeta.textContent = 'Signed out · profile retained';
+    try {
+      window.localStorage.removeItem(lecturerProfileStorageKey);
+    } catch (error) {
+      console.warn('Could not clear the local lecturer profile cache after sign-out.', error);
     }
+    lecturerProfileForm.reset();
+    applyLecturerProfile(null);
     startLecturerQuestionFeed(firebase);
   });
 }
