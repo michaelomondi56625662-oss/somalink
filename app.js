@@ -14,6 +14,8 @@ let toastTimer;
 let nextHomeLesson = null;
 let liveAlertsAuthUnsubscribe = null;
 let liveAlertsUnsubscribe = null;
+let unitQuestionsAuthUnsubscribe = null;
+let unitQuestionsUnsubscribe = null;
 
 function showToast(message) {
   toast.textContent = message;
@@ -63,6 +65,94 @@ function startLiveAlerts() {
 
 window.addEventListener('somalink-firebase-ready', startLiveAlerts);
 if (window.SomalinkFirebase) startLiveAlerts();
+
+function renderUnitQuestion(question) {
+  const card = document.createElement('article');
+  card.className = 'qa-card';
+  const tags = document.createElement('div');
+  tags.className = 'qa-tags';
+  const unit = document.createElement('span');
+  unit.textContent = question.unit || 'UNIT';
+  const topic = document.createElement('span');
+  topic.textContent = question.topic || 'QUESTION';
+  tags.append(unit, topic);
+  const title = document.createElement('h3');
+  title.textContent = question.text || '';
+  const details = document.createElement('p');
+  details.textContent = question.answer || 'Waiting for a lecturer reply.';
+  const meta = document.createElement('div');
+  meta.className = 'qa-meta';
+  const avatar = document.createElement('span');
+  avatar.className = 'avatar avatar-tiny';
+  avatar.textContent = studentInitials(question.authorName || 'Student');
+  const author = document.createElement('strong');
+  author.textContent = question.authorName || 'Student';
+  const time = document.createElement('time');
+  const createdAt = question.createdAt && typeof question.createdAt.toDate === 'function'
+    ? question.createdAt.toDate()
+    : null;
+  time.textContent = createdAt ? createdAt.toLocaleString() : 'Just now';
+  meta.append(avatar, author, time);
+  card.append(tags, title, details, meta);
+
+  if (question.answer) {
+    const replyMeta = document.createElement('div');
+    replyMeta.className = 'qa-meta';
+    const replyLabel = document.createElement('strong');
+    replyLabel.textContent = `Reply · ${question.answeredBy || 'Lecturer'}`;
+    const replyTime = document.createElement('time');
+    const answeredAt = question.answeredAt && typeof question.answeredAt.toDate === 'function'
+      ? question.answeredAt.toDate()
+      : null;
+    replyTime.textContent = answeredAt ? answeredAt.toLocaleString() : '';
+    replyMeta.append(replyLabel, replyTime);
+    card.append(replyMeta);
+  }
+  return card;
+}
+
+function startUnitQuestions() {
+  if (!window.SomalinkFirebase || unitQuestionsAuthUnsubscribe) return;
+  const firebase = window.SomalinkFirebase;
+  const fs = firebase.firestore;
+  const list = document.getElementById('qa-list');
+  const note = document.getElementById('qa-auth-note');
+  unitQuestionsAuthUnsubscribe = firebase.authApi.onAuthStateChanged(firebase.auth, (user) => {
+    if (unitQuestionsUnsubscribe) {
+      unitQuestionsUnsubscribe();
+      unitQuestionsUnsubscribe = null;
+    }
+    list.replaceChildren();
+    if (!user) {
+      note.hidden = false;
+      note.textContent = 'Sign in to ask a question or view class questions and lecturer replies.';
+      return;
+    }
+    note.hidden = true;
+    const questionsQuery = fs.query(
+      fs.collection(firebase.db, 'unitQuestions'),
+      fs.orderBy('createdAt', 'desc'),
+      fs.limit(30),
+    );
+    unitQuestionsUnsubscribe = fs.onSnapshot(questionsQuery, (snapshot) => {
+      list.replaceChildren();
+      snapshot.forEach((questionDoc) => list.append(renderUnitQuestion(questionDoc.data())));
+      if (snapshot.empty) {
+        const empty = document.createElement('p');
+        empty.className = 'assessment-empty';
+        empty.textContent = 'No student questions yet. Ask the first question for your units.';
+        list.append(empty);
+      }
+    }, (error) => {
+      console.error('Could not load live student questions.', error);
+      note.hidden = false;
+      note.textContent = 'Questions could not be loaded. Check your connection and Firestore rules.';
+    });
+  });
+}
+
+window.addEventListener('somalink-firebase-ready', startUnitQuestions);
+if (window.SomalinkFirebase) startUnitQuestions();
 
 function readClassSchedule() {
   try {
@@ -1356,24 +1446,35 @@ const questionDialog = document.getElementById('question-dialog');
 document.getElementById('ask-question').addEventListener('click', () => questionDialog.showModal());
 document.getElementById('new-question-link').addEventListener('click', () => questionDialog.showModal());
 
-document.getElementById('question-form').addEventListener('submit', (event) => {
+document.getElementById('question-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   const text = document.getElementById('question-text').value.trim();
   if (!text) return;
+  const firebase = window.SomalinkFirebase;
+  if (!signedInStudent || !firebase) {
+    showToast('Sign in to your student account before posting a question.');
+    return;
+  }
   const unit = document.getElementById('question-unit').value.split(' · ')[0];
   const topic = document.getElementById('question-topic').value.toUpperCase();
-  const card = document.createElement('article');
-  card.className = 'qa-card';
-  card.innerHTML = `<div class="qa-tags"><span></span><span></span></div><h3></h3><p>Your question is waiting for an answer from the lecturer.</p><div class="qa-meta"><span class="avatar avatar-tiny"></span><strong></strong><time>Just now</time></div>`;
-  card.querySelector('.qa-tags span:first-child').textContent = unit;
-  card.querySelector('.qa-tags span:last-child').textContent = topic;
-  card.querySelector('h3').textContent = text;
-  card.querySelector('.qa-meta .avatar').textContent = studentInitials(studentProfile.fullName || '');
-  card.querySelector('.qa-meta strong').textContent = studentProfile.fullName || 'Student';
-  document.getElementById('qa-list').prepend(card);
-  document.getElementById('question-form').reset();
-  questionDialog.close();
-  showToast('Your unit question was posted.');
+  try {
+    const fs = firebase.firestore;
+    await fs.addDoc(fs.collection(firebase.db, 'unitQuestions'), {
+      unit,
+      topic,
+      text,
+      authorUid: signedInStudent.uid,
+      authorName: studentFullNameInput.value.trim() || signedInStudent.displayName || 'Student',
+      createdAt: fs.serverTimestamp(),
+      answer: '',
+    });
+    document.getElementById('question-form').reset();
+    questionDialog.close();
+    showToast('Your question was shared with the lecturers.');
+  } catch (error) {
+    console.error('Could not post student unit question.', error);
+    showToast('Question was not sent. Check your connection and Firestore rules.');
+  }
 });
 
 studentPictureInput.addEventListener('change', () => {

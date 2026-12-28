@@ -39,18 +39,48 @@ service cloud.firestore {
     }
 
     match /authorizedLecturers/{uid} {
-      allow read, write: if false;
+      allow get: if owns(uid);
+      allow list, create, update, delete: if false;
     }
 
     match /alerts/{alertId} {
       allow read: if signedIn();
       allow create: if authorizedLecturer()
-        && request.resource.data.keys().hasOnly(['unitCode', 'message', 'urgent', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['unitCode', 'message', 'urgent', 'authorUid', 'authorName', 'createdAt'])
         && request.resource.data.unitCode is string
         && request.resource.data.message is string
         && request.resource.data.urgent is bool
+        && request.resource.data.authorUid == request.auth.uid
+        && request.resource.data.authorName is string
         && request.resource.data.createdAt == request.time;
       allow update, delete: if authorizedLecturer();
+    }
+
+    match /unitQuestions/{questionId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly([
+          'unit', 'topic', 'text', 'authorUid', 'authorName', 'createdAt', 'answer'
+        ])
+        && request.resource.data.unit is string
+        && request.resource.data.topic is string
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 280
+        && request.resource.data.authorUid == request.auth.uid
+        && request.resource.data.authorName is string
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.answer == '';
+      allow update: if authorizedLecturer()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['answer', 'answeredBy', 'answeredByUid', 'answeredAt'])
+        && request.resource.data.answer is string
+        && request.resource.data.answer.size() > 0
+        && request.resource.data.answer.size() <= 280
+        && request.resource.data.answeredBy is string
+        && request.resource.data.answeredByUid == request.auth.uid
+        && request.resource.data.answeredAt == request.time;
+      allow delete: if signedIn() && resource.data.authorUid == request.auth.uid;
     }
 
     match /stats/pilotViews {

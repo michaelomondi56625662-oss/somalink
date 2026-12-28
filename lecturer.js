@@ -90,6 +90,8 @@ const alertUnitCodeInput = document.getElementById('alert-unit-code');
 const alertMessageInput = document.getElementById('alert-message');
 const alertUrgentInput = document.getElementById('alert-urgent');
 const alertPinInput = document.getElementById('alert-pin');
+const lecturerQuestionsList = document.getElementById('lecturer-questions-list');
+const lecturerQuestionsStatus = document.getElementById('lecturer-questions-status');
 const assessmentUnits = ['MATH111', 'MATH112', 'COMP111', 'COMP112', 'PHY111', 'STAT111', 'SHUM111', 'PHY PRAC'];
 let toastTimer;
 let studentFlags = [];
@@ -99,6 +101,8 @@ let studentProfileLookupRequest = 0;
 let signedInLecturer = null;
 let lecturerAuthInitialized = false;
 let creatingLecturerAccount = false;
+let lecturerIsAuthorized = false;
+let lecturerQuestionsUnsubscribe = null;
 let lecturerAssessmentRecords = [];
 let lecturerAssessmentRecordsLoadError = false;
 let lecturerUnitProgressRecords = [];
@@ -110,6 +114,10 @@ function showToast(message) {
   toast.classList.add('is-visible');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => toast.classList.remove('is-visible'), 3200);
+}
+if (!signedInLecturer || !lecturerIsAuthorized) {
+  studentProfileLookupMessage.textContent = 'Sign in with an administrator-approved lecturer account to search student profiles.';
+  return;
 }
 
 function getLecturerInitials(name) {
@@ -191,6 +199,32 @@ function applyLecturerProfile(profile) {
   ].forEach((input) => {
     if (input && !input.value) input.value = profile.name || '';
   });
+
+  lecturerQuestionsList.addEventListener('submit', async (event) => {
+    const form = event.target.closest('.lecturer-question-reply');
+    if (!form) return;
+    event.preventDefault();
+    if (!signedInLecturer || !lecturerIsAuthorized) {
+      showToast('Only an approved lecturer can reply to student questions.');
+      return;
+    }
+    const answer = form.querySelector('textarea').value.trim();
+    if (!answer) return;
+    const firebase = window.SomalinkFirebase;
+    try {
+      const fs = firebase.firestore;
+      await fs.updateDoc(fs.doc(firebase.db, 'unitQuestions', form.dataset.questionId), {
+        answer,
+        answeredBy: lecturerProfileNameInput.value.trim() || signedInLecturer.displayName || 'Lecturer',
+        answeredByUid: signedInLecturer.uid,
+        answeredAt: fs.serverTimestamp(),
+      });
+      showToast('Your reply was shared with the student and class.');
+    } catch (error) {
+      console.error('Could not send lecturer reply to student question.', error);
+      showToast('Reply was not sent. Check your connection and Firestore rules.');
+    }
+  });
 }
 
 function showLecturerAuthError(error) {
@@ -203,6 +237,79 @@ function showLecturerAuthError(error) {
     'auth/network-request-failed': 'Could not reach Firebase. Check your internet connection.',
   };
   showToast(messages[error.code] || 'Account request failed. Check the email, password, and Firebase Authentication settings.');
+}
+
+function stopLecturerQuestionFeed() {
+  if (lecturerQuestionsUnsubscribe) lecturerQuestionsUnsubscribe();
+  lecturerQuestionsUnsubscribe = null;
+}
+
+function renderLecturerQuestions(snapshot) {
+  lecturerQuestionsList.replaceChildren();
+  if (snapshot.empty) {
+    const empty = document.createElement('p');
+    empty.className = 'assessment-empty';
+    empty.textContent = 'No student questions yet.';
+    lecturerQuestionsList.append(empty);
+    return;
+  }
+  snapshot.forEach((questionDocument) => {
+    const question = questionDocument.data();
+    const item = document.createElement('article');
+    item.className = 'assessment-record';
+    const copy = document.createElement('div');
+    copy.className = 'assessment-record-copy';
+    const title = document.createElement('strong');
+    title.textContent = `${question.unit || 'Unit'} · ${question.topic || 'Question'}`;
+    const text = document.createElement('span');
+    text.textContent = `${question.text || ''} · ${question.authorName || 'Student'}`;
+    copy.append(title, text);
+
+    const form = document.createElement('form');
+    form.className = 'flag-form lecturer-question-reply';
+    form.dataset.questionId = questionDocument.id;
+    const label = document.createElement('label');
+    const answerId = `lecturer-answer-${questionDocument.id}`;
+    label.htmlFor = answerId;
+    label.textContent = 'Lecturer reply';
+    const answer = document.createElement('textarea');
+    answer.id = answerId;
+    answer.maxLength = 280;
+    answer.required = true;
+    answer.placeholder = 'Write a reply visible to signed-in students';
+    answer.value = typeof question.answer === 'string' ? question.answer : '';
+    const submit = document.createElement('button');
+    submit.type = 'submit';
+    submit.className = 'button button-secondary';
+    submit.textContent = question.answer ? 'Update reply' : 'Send reply';
+    form.append(label, answer, submit);
+    item.append(copy, form);
+    lecturerQuestionsList.append(item);
+  });
+}
+
+function startLecturerQuestionFeed(firebase) {
+  stopLecturerQuestionFeed();
+  lecturerQuestionsList.replaceChildren();
+  if (!signedInLecturer || !lecturerIsAuthorized) {
+    lecturerQuestionsStatus.hidden = false;
+    lecturerQuestionsStatus.textContent = signedInLecturer
+      ? 'Your account is awaiting administrator approval before accessing student questions.'
+      : 'Sign in with an administrator-approved lecturer account to receive and answer student questions.';
+    return;
+  }
+  lecturerQuestionsStatus.hidden = true;
+  const fs = firebase.firestore;
+  const questionsQuery = fs.query(
+    fs.collection(firebase.db, 'unitQuestions'),
+    fs.orderBy('createdAt', 'desc'),
+    fs.limit(50),
+  );
+  lecturerQuestionsUnsubscribe = fs.onSnapshot(questionsQuery, renderLecturerQuestions, (error) => {
+    console.error('Could not load student questions for the lecturer.', error);
+    lecturerQuestionsStatus.hidden = false;
+    lecturerQuestionsStatus.textContent = 'Could not load questions. Check your connection and Firestore rules.';
+  });
 }
 
 function initializeLecturerAuthentication(firebase) {
@@ -235,9 +342,28 @@ function initializeLecturerAuthentication(firebase) {
       lecturerProfileEmailInput.value = user.email || '';
       lecturerProfilePasswordInput.value = '';
       loadLecturerProfileFromCloud(user);
+      lecturerIsAuthorized = false;
+      lecturerQuestionsStatus.hidden = false;
+      lecturerQuestionsStatus.textContent = 'Checking lecturer access…';
+      const fs = firebase.firestore;
+      fs.getDoc(fs.doc(firebase.db, 'authorizedLecturers', user.uid))
+        .then((snapshot) => {
+          if (!firebase.auth.currentUser || firebase.auth.currentUser.uid !== user.uid) return;
+          lecturerIsAuthorized = snapshot.exists();
+          startLecturerQuestionFeed(firebase);
+          renderStudentProfileLookup();
+        })
+        .catch((error) => {
+          console.error('Could not verify lecturer approval.', error);
+          lecturerQuestionsStatus.hidden = false;
+          lecturerQuestionsStatus.textContent = 'Could not verify lecturer access. Check Firebase rules and try again.';
+          stopLecturerQuestionFeed();
+        });
       renderStudentProfileLookup();
       return;
     }
+    lecturerIsAuthorized = false;
+    stopLecturerQuestionFeed();
     lecturerProfilePasswordInput.value = '';
     lecturerAccountStatus.textContent = 'NOT SIGNED IN';
     lecturerSidebarMeta.textContent = previousUser ? 'Signed out · profile retained' : 'Not signed in';
@@ -253,6 +379,7 @@ function initializeLecturerAuthentication(firebase) {
       lecturerAccountStatus.textContent = 'NOT SIGNED IN';
       lecturerSidebarMeta.textContent = 'Signed out · profile retained';
     }
+    startLecturerQuestionFeed(firebase);
   });
 }
 
@@ -392,7 +519,7 @@ lecturerSignOutButton.addEventListener('click', async () => {
 
 lecturerAlertForm.addEventListener('submit', async (event) => {
   event.preventDefault();
-  if (!signedInLecturer) {
+  if (!signedInLecturer || !lecturerIsAuthorized) {
     showToast('Sign in with an approved lecturer account before publishing alerts.');
     return;
   }
@@ -417,6 +544,8 @@ lecturerAlertForm.addEventListener('submit', async (event) => {
       unitCode,
       message,
       urgent: alertUrgentInput.checked,
+      authorUid: signedInLecturer.uid,
+      authorName: lecturerProfileNameInput.value.trim() || signedInLecturer.displayName || 'Lecturer',
       createdAt: fs.serverTimestamp(),
     });
     lecturerAlertForm.reset();
@@ -464,7 +593,7 @@ async function renderStudentProfileLookup() {
   if (!profile || typeof profile.studentId !== 'string' || profile.studentId.trim().toLocaleUpperCase() !== studentId) {
     try {
       const firebase = window.SomalinkFirebase;
-      if (firebase && firebase.auth.currentUser) {
+      if (firebase && signedInLecturer && lecturerIsAuthorized) {
         const fs = firebase.firestore;
         const profileQuery = fs.query(
           fs.collection(firebase.db, 'studentProfiles'),
